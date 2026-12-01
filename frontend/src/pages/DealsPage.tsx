@@ -171,7 +171,7 @@ export function DealsPage() {
                 page={data.page}
                 pageSize={data.page_size}
                 total={data.total}
-                noun="deals"
+                noun="deal"
                 filtered={filtered}
                 onPage={(page) => update({ page })}
               />

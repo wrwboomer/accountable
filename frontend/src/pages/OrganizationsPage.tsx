@@ -96,7 +96,7 @@ export function OrganizationsPage() {
                   />
                 </div>
                 {data && (
-                  <Pagination page={data.page} pageSize={data.page_size} total={data.total} noun="organizations" onPage={(page) => update({ page })} />
+                  <Pagination page={data.page} pageSize={data.page_size} total={data.total} noun="organization" onPage={(page) => update({ page })} />
                 )}
               </>
             )}

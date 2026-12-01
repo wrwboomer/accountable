@@ -1,5 +1,5 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react'
-import { count } from '@/lib/format'
+import { count, plural } from '@/lib/format'
 
 /** Up to seven page numbers, with gaps shown as an ellipsis. */
 export function pageNumbers(page: number, pages: number): (number | 'gap')[] {
@@ -17,6 +17,7 @@ type Props = {
   page: number
   pageSize: number
   total: number
+  /** One record, such as "deal". The summary adds an s for any other number. */
   noun: string
   filtered?: boolean
   onPage: (page: number) => void
@@ -28,7 +29,7 @@ export function Pagination({ page, pageSize, total, noun, filtered, onPage }: Pr
   const first = total === 0 ? 0 : (page - 1) * pageSize + 1
   const last = Math.min(total, page * pageSize)
   const summary = filtered
-    ? `${count(first)}–${count(last)} of ${count(total)} ${noun} matching these filters`
+    ? `${count(first)}–${count(last)} of ${plural(total, noun)} matching these filters`
     : `${count(first)}–${count(last)} of ${count(total)}`
   const step = 'inline-flex h-8 items-center gap-1 rounded-control px-2.5 text-[13px] font-medium text-midnight hover:bg-midnight/5 disabled:text-mist-muted disabled:hover:bg-transparent'
   return (

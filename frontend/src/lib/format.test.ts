@@ -6,7 +6,10 @@ import {
   dateWithWeekday,
   dayHeading,
   dueLabel,
+  monthLong,
+  monthShort,
   pct,
+  plural,
   recentHeading,
   relativeTime,
   usd,
@@ -34,6 +37,15 @@ test('percentages and counts', () => {
   expect(pct(50)).toBe('50%')
   expect(pct(62.5)).toBe('63%')
   expect(count(5000)).toBe('5,000')
+  expect(plural(1, 'deal')).toBe('1 deal')
+  expect(plural(0, 'deal')).toBe('0 deals')
+  expect(plural(1250, 'deal')).toBe('1,250 deals')
+})
+
+test('months', () => {
+  expect(monthShort('2026-10-01')).toBe('Oct')
+  expect(monthLong('2026-10-01')).toBe('October 2026')
+  expect(monthLong('2025-12-01')).toBe('December 2025')
 })
 
 test('dates', () => {

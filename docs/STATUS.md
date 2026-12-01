@@ -23,14 +23,18 @@
 
 - Build Phase 7: pipeline board. The Midnight band shows the open pipeline, expected revenue and number of open deals. The band and column figures are worked out in the browser from the cards on the board, so they change as soon as a card drops. A card can be dropped anywhere in any column and is saved on drop; if saving fails, the card goes back and an error shows. Moving a deal to Won shows a message naming any contact who became a customer. Clicking a card opens the deal. Each column's Add deal button opens the deal form at that stage, and the new card goes to the top of the column. With no organizations the page asks for one first; with organizations but no deals it shows six empty columns with $0 totals. Column headers label the second figure "Expected", as the mockup does, so it fits in a column at 1,280 pixels wide; screen readers hear "Expected revenue".
 
+- Build Phase 8: dashboard and drill-down. The app opens on the dashboard: the Midnight band with revenue won, open pipeline, expected revenue and win rate beside the Revenue won by month chart; Follow-ups, Open pipeline by stage, and Won and lost by month; then the sales funnel and recent activity. Every figure, month, stage row and funnel stage opens the Deals table with its filters set, and the table lists as many deals as the dashboard showed. Recharts draws the charts and the funnel is hand-drawn SVG. Each clickable chart part is a real link laid over the chart, so it can be reached with Tab, opened with Enter and read by a screen reader. A month or funnel stage with no deals shows its tooltip but isn't a link, so it isn't a Tab stop and never opens an empty table. Follow-ups can be marked done on the dashboard. With no data, a Get started panel offers the three first steps (Add a deal waits until there's an organization) and stays until there is at least one of each; the charts keep their axes with a note. The dashboard loads fresh figures each time it opens.
+
+- Fixed while building Phase 8: a filtered table's summary said "1–1 of 1 deals" for a single match, which a drill-down into a one-deal month showed. It now says "1 deal".
+
 ## Next
 
-- Build Phase 8: dashboard and drill-down.
+- Build Phase 9: empty-state and speed tests, and the final check.
 
 ## Running it
 
 Node.js 24 or later and uv must be installed. From the repo root:
 
-- `npm run dev` starts Accountable at http://localhost:5173. Organizations, Contacts, Deals and Pipeline work. The dashboard is still a placeholder until Phase 8.
+- `npm run dev` starts Accountable at http://localhost:5173 and opens it on the dashboard. Every section works.
 - `npm run seed` replaces all data with the sample data, after asking. `npm run seed -- --yes` skips the question.
 - `npm test` runs every test.

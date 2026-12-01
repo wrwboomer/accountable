@@ -106,7 +106,7 @@ export function ContactsPage() {
                   />
                 </div>
                 {data && (
-                  <Pagination page={data.page} pageSize={data.page_size} total={data.total} noun="contacts" onPage={(page) => update({ page })} />
+                  <Pagination page={data.page} pageSize={data.page_size} total={data.total} noun="contact" onPage={(page) => update({ page })} />
                 )}
               </>
             )}

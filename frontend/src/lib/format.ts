@@ -39,6 +39,11 @@ export function count(value: number): string {
   return whole.format(value)
 }
 
+/** "1 deal", "10 deals", "1,250 deals". */
+export function plural(value: number, noun: string): string {
+  return `${count(value)} ${noun}${value === 1 ? '' : 's'}`
+}
+
 /** A YYYY-MM-DD date as a local date. */
 export function day(value: string): Date {
   return parseISO(value)
@@ -61,6 +66,16 @@ export function dateLong(value: string | Date): string {
 /** Monday, November 30, 2026 */
 export function dateWithWeekday(value: string | Date): string {
   return format(typeof value === 'string' ? day(value) : value, 'EEEE, MMMM d, yyyy')
+}
+
+/** Oct, from the first day of a month. */
+export function monthShort(value: string): string {
+  return format(day(value), 'MMM')
+}
+
+/** October 2026, from the first day of a month. */
+export function monthLong(value: string): string {
+  return format(day(value), 'MMMM yyyy')
 }
 
 /** 3:45 PM */

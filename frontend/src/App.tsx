@@ -4,6 +4,7 @@ import { Toaster } from 'sonner'
 import { TopBar } from '@/components/layout/TopBar'
 import { TooltipProvider } from '@/components/ui/menu'
 import { ContactPage } from '@/pages/ContactPage'
+import { DashboardPage } from '@/pages/DashboardPage'
 import { ContactsPage } from '@/pages/ContactsPage'
 import { DealPage } from '@/pages/DealPage'
 import { DealsPage } from '@/pages/DealsPage'
@@ -30,7 +31,7 @@ const router = createBrowserRouter([
   {
     element: <Layout />,
     children: [
-      { path: '/', element: <p>Dashboard</p> },
+      { path: '/', element: <DashboardPage /> },
       { path: '/organizations', element: <OrganizationsPage /> },
       { path: '/organizations/:id', element: <OrganizationPage /> },
       { path: '/contacts', element: <ContactsPage /> },
