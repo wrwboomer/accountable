@@ -7,7 +7,7 @@ import {
   useQuery,
   useQueryClient,
 } from '@tanstack/react-query'
-import { api, withQuery } from './api'
+import { api, ApiError, withQuery } from './api'
 import type {
   Board,
   Contact,
@@ -23,10 +23,17 @@ import type {
   TimelinePage,
 } from './types'
 
+/** A failed load is tried once more, unless the record doesn't exist: retrying a 404 can't
+ * succeed, and it held back the "doesn't exist" message by a second. */
+export function retryLoad(failures: number, error: Error): boolean {
+  if (error instanceof ApiError && error.status === 404) return false
+  return failures < 1
+}
+
 export function makeQueryClient(): QueryClient {
   return new QueryClient({
     defaultOptions: {
-      queries: { staleTime: 30_000, retry: 1, refetchOnWindowFocus: false },
+      queries: { staleTime: 30_000, retry: retryLoad, refetchOnWindowFocus: false },
       mutations: { retry: 0 },
     },
   })

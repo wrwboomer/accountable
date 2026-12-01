@@ -27,14 +27,26 @@
 
 - Fixed while building Phase 8: a filtered table's summary said "1–1 of 1 deals" for a single match, which a drill-down into a one-deal month showed. It now says "1 deal".
 
-## Next
-
 - Build Phase 9: empty-state and speed tests, and the final check.
+  - `e2e/start-fresh.spec.ts`: Start fresh asks first and Cancel changes nothing; then every screen shows its empty state, and the first organization, contact and deal are added from those empty states.
+  - `e2e/performance.spec.ts`: with 5,000 of each record, every screen and search is timed against the 1-second target. On this Mac, each screen opens in under 160 ms from within the app and in about 0.7 s as a fresh page load, and search results appear 320 to 380 ms after the last keystroke, including the 250 ms pause.
+  - Fixed: a missing record's page took 1.3 seconds to say so, because every failed load was retried after a 1-second wait. A 404 is no longer retried, and the message now shows in about 30 ms.
+  - Every screen was screenshotted at 1440 × 900 and 1,280 pixels wide, with the sample data and with none, and checked by eye against mockup B and the brand.
+  - Checked in a fresh clone of the repo: `npm run dev` installed everything and started from nothing; Ctrl+C stopped both servers; a change was still there after a restart; with the app running, `npm run seed` changed nothing when answered `no` and restored the sample data when answered `YES`; a second `npm run dev` refused the busy port.
+  - Checked in Chrome with the network blocked: every screen loads with no request leaving the computer, the three brand fonts come from the app, and with reduced motion turned on, transitions stop.
+
+## Still to check by hand
+
+These need a person or another computer, and are what's left before the MVP is called done (TS-4):
+
+- The walk-through in the latest Edge, Safari and Firefox: use every section and action as a salesperson would, with the browser console open and showing no errors. This Mac has Chrome and Safari; Edge and Firefox aren't installed. The whole walk-through in Chrome is covered by the end-to-end tests, but hasn't been done by hand.
+- `npm run dev` on Windows and on Linux.
 
 ## Running it
 
-Node.js 24 or later and uv must be installed. From the repo root:
+Install Node.js 24 or later and uv. The tests also need Google Chrome. Then, from the repo root:
 
-- `npm run dev` starts Accountable at http://localhost:5173 and opens it on the dashboard. Every section works.
-- `npm run seed` replaces all data with the sample data, after asking. `npm run seed -- --yes` skips the question.
-- `npm test` runs every test.
+- `npm run dev` installs what's missing on the first run (this needs an internet connection), starts Accountable at http://localhost:5173 and opens it in the browser on the dashboard. Ctrl+C stops it.
+- The data is kept in `data/accountable.db`. The first start fills it with the sample data.
+- To reset: `npm run seed` replaces all data with the sample data, after asking (`npm run seed -- --yes` skips the question). Start fresh, in the app's Settings menu, deletes everything instead.
+- `npm test` runs every test: the frontend type check and unit tests, the backend tests, and the end-to-end tests in Chrome. The end-to-end tests use their own servers and database, so they can run while the app is open.
