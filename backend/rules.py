@@ -107,3 +107,18 @@ def follow_up_state(follow_up_date: date | None, done: bool, today: date) -> str
     if follow_up_date <= today + timedelta(days=UPCOMING_FOLLOW_UP_DAYS):
         return "upcoming"
     return "later"
+
+
+PIPELINE_CLOSED_DAYS = 90  # The board shows Won and Lost deals closed in the past 90 days.
+
+
+def past_12_months(today: date) -> list[tuple[date, date]]:
+    """The current calendar month and the 11 before it, oldest first, as (first, last) days."""
+    months = []
+    year, month = today.year, today.month
+    for _ in range(12):
+        first = date(year, month, 1)
+        next_first = date(year + (month == 12), month % 12 + 1, 1)
+        months.append((first, next_first - timedelta(days=1)))
+        year, month = (year - 1, 12) if month == 1 else (year, month - 1)
+    return months[::-1]

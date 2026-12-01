@@ -15,9 +15,11 @@
 
 - Build Phase 3: business rules and the record API. `backend/rules.py` holds the stage rules as pure functions, tested case by case. Organizations, contacts, deals and activities can be created, read, updated and deleted through the API, with delete checks, field errors in the spec's shape, unique organization names, the main-contact rules, status changes, and board moves (`POST /api/deals/{id}/move`).
 
+- Build Phase 4: lists, timelines, pipeline and dashboard API. Lists search, sort and page in the database, with the Deals filters (stage, close date range, and reached, which shares one query with the funnel). Timelines follow Decision 7. With the large data set every list answers in under 20 ms, the dashboard in about 20 ms and the pipeline in about 16 ms, far inside the targets.
+
 ## Next
 
-- Build Phase 4: lists, timelines, pipeline and dashboard API.
+- Build Phase 5: frontend foundation, starting with the drag-and-drop trial.
 
 ## Running it
 

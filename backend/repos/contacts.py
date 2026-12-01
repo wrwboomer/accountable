@@ -2,7 +2,7 @@
 
 import sqlalchemy as sa
 
-from backend import config, rules
+from backend import config, db, rules
 from backend.tables import activities, changes, contacts, deals, organizations
 
 
@@ -109,3 +109,61 @@ def works_at(conn: sa.Connection, contact_id: int, org_id: int) -> bool:
         sa.select(contacts.c.organization_id).where(contacts.c.id == contact_id)
     ).first()
     return row is not None and row.organization_id == org_id
+
+
+SORTS = ["name", "status", "organization_name", "job_title", "email", "phone"]
+STATUS_ORDER = {status: index for index, status in enumerate(rules.STATUS_IDS)}
+
+
+def list_page(
+    conn: sa.Connection,
+    q: str | None,
+    status: str | None,
+    organization_id: int | None,
+    sort: str,
+    descending: bool,
+    page: int,
+    page_size: int,
+) -> dict:
+    """Contacts with their organization's name, and the count for each status."""
+    base = sa.select(
+        contacts.c.id,
+        contacts.c.name,
+        contacts.c.status,
+        contacts.c.organization_id,
+        organizations.c.name.label("organization_name"),
+        contacts.c.job_title,
+        contacts.c.email,
+        contacts.c.phone,
+    ).select_from(
+        contacts.outerjoin(organizations, organizations.c.id == contacts.c.organization_id)
+    )
+    condition = db.search_filter(
+        q,
+        contacts.c.name,
+        contacts.c.email,
+        contacts.c.phone,
+        contacts.c.job_title,
+        organizations.c.name,
+    )
+    if condition is not None:
+        base = base.where(condition)
+    if organization_id is not None:
+        base = base.where(contacts.c.organization_id == organization_id)
+
+    counted = base.subquery()
+    by_status = dict(
+        conn.execute(sa.select(counted.c.status, sa.func.count()).group_by(counted.c.status)).all()
+    )
+    status_counts = {s: by_status.get(s, 0) for s in rules.STATUS_IDS}
+    status_counts["all"] = sum(by_status.values())
+
+    query = base.where(contacts.c.status == status) if status else base
+    if sort == "status":
+        order = db.value_order(sa.case(STATUS_ORDER, value=contacts.c.status), descending)
+    elif sort == "organization_name":
+        order = db.text_order(organizations.c.name, descending)
+    else:
+        order = db.text_order(contacts.c[sort], descending)
+    result = db.fetch_page(conn, query, [order, contacts.c.id], page, page_size)
+    return {**result, "status_counts": status_counts}

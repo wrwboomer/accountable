@@ -1,11 +1,15 @@
+from datetime import date
+from typing import Annotated, Literal
+
 import sqlalchemy as sa
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Query
 
 from backend import db
 from backend.repos import contacts as contacts_repo
 from backend.repos import deals as repo
 from backend.repos import organizations as organizations_repo
 from backend.repos import pipeline as pipeline_repo
+from backend.repos import timeline as timeline_repo
 from backend.schemas import DealIn, DealMove, DealPatch
 
 router = APIRouter()
@@ -93,3 +97,49 @@ def delete_deal(deal_id: int, engine: db.EngineDep) -> None:
         if repo.get(conn, deal_id) is None:
             raise HTTPException(404, NOT_FOUND)
         repo.delete(conn, deal_id)
+
+
+Stage = Literal["new", "qualified", "proposal", "negotiation", "won", "lost"]
+
+
+@router.get("/api/deals")
+def list_deals(
+    engine: db.EngineDep,
+    q: str | None = None,
+    stage: Annotated[list[Stage], Query()] = [],  # noqa: B006 - FastAPI copies the default
+    close_from: date | None = None,
+    close_to: date | None = None,
+    reached: Literal["new", "qualified", "proposal", "negotiation", "won"] | None = None,
+    sort: Literal[*repo.SORTS] = "name",
+    dir: Literal["asc", "desc"] = "asc",
+    page: Annotated[int, Query(ge=1)] = 1,
+    page_size: Annotated[int, Query(ge=1, le=100)] = 25,
+) -> dict:
+    """Filters: stage (repeatable), close date range (both ends included), and reached, counted
+    as in the sales funnel among deals open now or closed in the past 12 months."""
+    with engine.connect() as conn:
+        return repo.list_page(
+            conn,
+            q=q,
+            stages=stage,
+            close_from=close_from,
+            close_to=close_to,
+            reached=reached,
+            sort=sort,
+            descending=dir == "desc",
+            page=page,
+            page_size=page_size,
+        )
+
+
+@router.get("/api/deals/{deal_id}/timeline")
+def deal_timeline(
+    deal_id: int,
+    engine: db.EngineDep,
+    limit: Annotated[int, Query(ge=1, le=100)] = 50,
+    cursor: Annotated[int, Query(ge=0)] = 0,
+) -> dict:
+    with engine.connect() as conn:
+        if repo.get(conn, deal_id) is None:
+            raise HTTPException(404, NOT_FOUND)
+        return timeline_repo.timeline(conn, "deal", deal_id, limit, cursor)

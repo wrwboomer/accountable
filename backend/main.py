@@ -9,7 +9,17 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
 from backend import config, db
-from backend.routes import activities, contacts, data, deals, meta, organizations, test_support
+from backend.routes import (
+    activities,
+    contacts,
+    dashboard,
+    data,
+    deals,
+    meta,
+    organizations,
+    pipeline,
+    test_support,
+)
 
 # What a form shows under a field that's empty but required.
 REQUIRED_MESSAGES = {
@@ -81,7 +91,7 @@ def create_app(db_path: Path | None = None) -> FastAPI:
 
     app = FastAPI(title="Accountable", lifespan=lifespan)
     app.add_exception_handler(RequestValidationError, validation_error)
-    for module in (meta, organizations, contacts, deals, activities, data):
+    for module in (meta, organizations, contacts, deals, activities, pipeline, dashboard, data):
         app.include_router(module.router)
     if config.test_mode():
         app.include_router(test_support.router)

@@ -2,7 +2,7 @@
 
 import sqlalchemy as sa
 
-from backend import config, rules
+from backend import config, db, rules
 from backend.tables import activities, contacts, deals, organizations
 
 
@@ -121,3 +121,65 @@ def delete_check(conn: sa.Connection, org_id: int) -> dict:
 
 def delete(conn: sa.Connection, org_id: int) -> None:
     conn.execute(organizations.delete().where(organizations.c.id == org_id))
+
+
+SORTS = ["name", "industry", "website", "contact_count", "open_deal_count", "open_pipeline_usd"]
+
+
+def list_page(
+    conn: sa.Connection, q: str | None, sort: str, descending: bool, page: int, page_size: int
+) -> dict:
+    """Organizations with each one's contact count, open deal count and open pipeline value."""
+    contact_counts = (
+        sa.select(contacts.c.organization_id.label("org_id"), sa.func.count().label("n"))
+        .where(contacts.c.organization_id.is_not(None))
+        .group_by(contacts.c.organization_id)
+        .subquery()
+    )
+    open_deals = (
+        sa.select(
+            deals.c.organization_id.label("org_id"),
+            sa.func.count().label("n"),
+            sa.func.sum(deals.c.value_usd).label("value"),
+        )
+        .where(deals.c.stage.in_(rules.OPEN_STAGES))
+        .group_by(deals.c.organization_id)
+        .subquery()
+    )
+    columns = {
+        "contact_count": sa.func.coalesce(contact_counts.c.n, 0),
+        "open_deal_count": sa.func.coalesce(open_deals.c.n, 0),
+        "open_pipeline_usd": sa.func.coalesce(open_deals.c.value, 0),
+    }
+    query = sa.select(
+        organizations.c.id,
+        organizations.c.name,
+        organizations.c.industry,
+        organizations.c.website,
+        *(expression.label(name) for name, expression in columns.items()),
+    ).select_from(
+        organizations.outerjoin(
+            contact_counts, contact_counts.c.org_id == organizations.c.id
+        ).outerjoin(open_deals, open_deals.c.org_id == organizations.c.id)
+    )
+    condition = db.search_filter(
+        q, organizations.c.name, organizations.c.industry, organizations.c.website
+    )
+    if condition is not None:
+        query = query.where(condition)
+    if sort in columns:
+        order = db.value_order(columns[sort], descending)
+    else:
+        order = db.text_order(organizations.c[sort], descending)
+    return db.fetch_page(conn, query, [order, organizations.c.id], page, page_size)
+
+
+def industries(conn: sa.Connection) -> list[str]:
+    """Industries in use, each once, for the form's suggestions."""
+    rows = conn.execute(
+        sa.select(organizations.c.industry)
+        .where(organizations.c.industry.is_not(None))
+        .group_by(organizations.c.industry)
+        .order_by(sa.func.lower(organizations.c.industry))
+    )
+    return [r.industry for r in rows]

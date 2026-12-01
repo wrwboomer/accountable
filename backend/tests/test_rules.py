@@ -131,3 +131,16 @@ def test_follow_up_state_at_the_edges(days_from_today, done, state) -> None:
 def test_expected_revenue_is_exact() -> None:
     assert rules.expected_revenue(12_345, 33) == pytest.approx(4_073.85)
     assert rules.expected_revenue(160_000, 75) == 120_000
+
+
+def test_past_12_months_is_the_current_month_and_the_11_before_it() -> None:
+    months = rules.past_12_months(TODAY)
+    assert len(months) == 12
+    assert months[0] == (date(2025, 12, 1), date(2025, 12, 31))
+    assert months[2] == (date(2026, 2, 1), date(2026, 2, 28))
+    assert months[-1] == (date(2026, 11, 1), date(2026, 11, 30))
+    january = rules.past_12_months(date(2027, 1, 1))
+    assert january[0][0] == date(2026, 2, 1) and january[-1] == (
+        date(2027, 1, 1),
+        date(2027, 1, 31),
+    )

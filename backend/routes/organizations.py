@@ -1,8 +1,11 @@
-from fastapi import APIRouter, HTTPException
+from typing import Annotated, Literal
+
+from fastapi import APIRouter, HTTPException, Query
 from fastapi.encoders import jsonable_encoder
 
 from backend import db
 from backend.repos import organizations as repo
+from backend.repos import timeline as timeline_repo
 from backend.schemas import OrganizationIn, OrganizationPatch
 
 router = APIRouter()
@@ -65,3 +68,35 @@ def delete_organization(org_id: int, engine: db.EngineDep) -> None:
             )
             raise HTTPException(409, jsonable_encoder({"message": message, "deals": remaining}))
         repo.delete(conn, org_id)
+
+
+@router.get("/api/organizations")
+def list_organizations(
+    engine: db.EngineDep,
+    q: str | None = None,
+    sort: Literal[*repo.SORTS] = "name",
+    dir: Literal["asc", "desc"] = "asc",
+    page: Annotated[int, Query(ge=1)] = 1,
+    page_size: Annotated[int, Query(ge=1, le=100)] = 25,
+) -> dict:
+    with engine.connect() as conn:
+        return repo.list_page(conn, q, sort, dir == "desc", page, page_size)
+
+
+@router.get("/api/industries")
+def list_industries(engine: db.EngineDep) -> list[str]:
+    with engine.connect() as conn:
+        return repo.industries(conn)
+
+
+@router.get("/api/organizations/{org_id}/timeline")
+def organization_timeline(
+    org_id: int,
+    engine: db.EngineDep,
+    limit: Annotated[int, Query(ge=1, le=100)] = 50,
+    cursor: Annotated[int, Query(ge=0)] = 0,
+) -> dict:
+    with engine.connect() as conn:
+        if not repo.exists(conn, org_id):
+            raise HTTPException(404, NOT_FOUND)
+        return timeline_repo.timeline(conn, "organization", org_id, limit, cursor)

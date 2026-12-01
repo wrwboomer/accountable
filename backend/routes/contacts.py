@@ -1,8 +1,11 @@
-from fastapi import APIRouter, HTTPException
+from typing import Annotated, Literal
+
+from fastapi import APIRouter, HTTPException, Query
 
 from backend import db
 from backend.repos import contacts as repo
 from backend.repos import organizations as organizations_repo
+from backend.repos import timeline as timeline_repo
 from backend.schemas import ContactIn, ContactPatch
 
 router = APIRouter()
@@ -59,3 +62,33 @@ def delete_contact(contact_id: int, engine: db.EngineDep) -> None:
         if repo.get(conn, contact_id) is None:
             raise HTTPException(404, NOT_FOUND)
         repo.delete(conn, contact_id)
+
+
+@router.get("/api/contacts")
+def list_contacts(
+    engine: db.EngineDep,
+    q: str | None = None,
+    status: Literal["lead", "qualified", "customer"] | None = None,
+    organization_id: int | None = None,
+    sort: Literal[*repo.SORTS] = "name",
+    dir: Literal["asc", "desc"] = "asc",
+    page: Annotated[int, Query(ge=1)] = 1,
+    page_size: Annotated[int, Query(ge=1, le=100)] = 25,
+) -> dict:
+    with engine.connect() as conn:
+        return repo.list_page(
+            conn, q, status, organization_id, sort, dir == "desc", page, page_size
+        )
+
+
+@router.get("/api/contacts/{contact_id}/timeline")
+def contact_timeline(
+    contact_id: int,
+    engine: db.EngineDep,
+    limit: Annotated[int, Query(ge=1, le=100)] = 50,
+    cursor: Annotated[int, Query(ge=0)] = 0,
+) -> dict:
+    with engine.connect() as conn:
+        if repo.get(conn, contact_id) is None:
+            raise HTTPException(404, NOT_FOUND)
+        return timeline_repo.timeline(conn, "contact", contact_id, limit, cursor)

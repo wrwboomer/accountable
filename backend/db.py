@@ -57,3 +57,32 @@ def get_engine(request: Request) -> sa.Engine:
 
 # Routes take the engine as `engine: EngineDep` and open one transaction per action.
 EngineDep = Annotated[sa.Engine, Depends(get_engine)]
+
+
+def fetch_page(
+    conn: sa.Connection, query: sa.Select, order_by: list, page: int, page_size: int
+) -> dict:
+    """Runs a list query one page at a time: {items, total, page, page_size}."""
+    total = conn.execute(sa.select(sa.func.count()).select_from(query.subquery())).scalar_one()
+    rows = conn.execute(
+        query.order_by(*order_by).limit(page_size).offset((page - 1) * page_size)
+    ).mappings()
+    return {"items": [dict(r) for r in rows], "total": total, "page": page, "page_size": page_size}
+
+
+def text_order(column: sa.ColumnElement, descending: bool) -> sa.ColumnElement:
+    """Text sorts ignore case, and empty values go last either way."""
+    key = sa.func.lower(column)
+    return (key.desc() if descending else key.asc()).nulls_last()
+
+
+def value_order(column: sa.ColumnElement, descending: bool) -> sa.ColumnElement:
+    return (column.desc() if descending else column.asc()).nulls_last()
+
+
+def search_filter(q: str | None, *columns: sa.ColumnElement) -> sa.ColumnElement | None:
+    """Case-insensitive "contains" across the given columns."""
+    q = (q or "").strip()
+    if not q:
+        return None
+    return sa.or_(*(column.icontains(q, autoescape=True) for column in columns))

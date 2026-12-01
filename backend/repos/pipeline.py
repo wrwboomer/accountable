@@ -1,10 +1,12 @@
-"""The pipeline board: card moves with position renumbering."""
+"""The pipeline board: its cards, and card moves with position renumbering."""
+
+from datetime import timedelta
 
 import sqlalchemy as sa
 
-from backend import config
+from backend import config, rules
 from backend.repos import deals as deals_repo
-from backend.tables import deals
+from backend.tables import contacts, deals, organizations
 
 
 class MoveError(ValueError):
@@ -55,3 +57,50 @@ def move(conn: sa.Connection, deal_id: int, stage: str, before_deal_id: int | No
         deals.update().where(deals.c.id == deal_id).values(**values, updated_at=config.now())
     )
     return became_customer
+
+
+def board(conn: sa.Connection) -> dict:
+    """Open deals, plus Won and Lost deals closed in the past 90 days, as cards grouped by stage
+    in position order. Only the fields a card shows, with dates already as text (PF-4)."""
+    today = config.today()
+    since = today - timedelta(days=rules.PIPELINE_CLOSED_DAYS)
+    rows = conn.execute(
+        sa.select(
+            deals.c.id,
+            deals.c.name,
+            deals.c.stage,
+            deals.c.value_usd,
+            deals.c.probability_pct,
+            deals.c.close_date,
+            organizations.c.name.label("organization_name"),
+            contacts.c.name.label("contact_name"),
+        )
+        .select_from(
+            deals.join(organizations, organizations.c.id == deals.c.organization_id).outerjoin(
+                contacts, contacts.c.id == deals.c.contact_id
+            )
+        )
+        .where(
+            sa.or_(
+                deals.c.stage.in_(rules.OPEN_STAGES),
+                sa.and_(deals.c.stage.in_(rules.CLOSED_STAGES), deals.c.close_date >= since),
+            )
+        )
+        .order_by(deals.c.position, deals.c.id)
+    )
+    columns: dict[str, list[dict]] = {stage: [] for stage in rules.STAGE_IDS}
+    for row in rows:
+        columns[row.stage].append(
+            {
+                "id": row.id,
+                "name": row.name,
+                "stage": row.stage,
+                "value_usd": row.value_usd,
+                "probability_pct": row.probability_pct,
+                "close_date": row.close_date.isoformat(),
+                "organization_name": row.organization_name,
+                "contact_name": row.contact_name,
+                "is_late": rules.is_late(row.stage, row.close_date, today),
+            }
+        )
+    return {"columns": [{"stage": stage, "cards": columns[stage]} for stage in rules.STAGE_IDS]}
