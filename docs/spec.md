@@ -22,6 +22,7 @@ The intent and the brand leave these points open or in conflict. Each one is set
 9. **The deal form fills in automatic values, and the user can change them.** Choosing a new stage in the deal form fills in that stage's usual probability and, for Won or Lost, today's date as the close date. The user can change those values before saving, and what the form shows is what gets saved. Moves on the pipeline board always use the automatic values.
 10. **Organization names are unique.** Two organizations can't share a name (ignoring case and extra spaces), so the organization pickers are never ambiguous. Saving a name already in use shows "An organization with this name already exists."
 11. **"Today" is the computer's local date.** Accountable runs on one computer. The backend decides the date, and the frontend uses the backend's answer. Tests can fix it with an environment variable.
+12. **Dashboard charts open a filtered Deals table.** Every figure and chart part on the dashboard opens the Deals table filtered to the deals behind it. This adds filters to the Deals table (stage, close date, and stage reached), which the intent doesn't list. They filter an existing table, so this isn't one of the extra reports the intent leaves out of the MVP.
 
 ## Scope
 
@@ -148,7 +149,7 @@ Key and value pairs, holding `schema_version`. If this table exists, the databas
 
 ### Indexes
 
-Every foreign key; `contacts(status)`; `deals(stage, position)`; `deals(close_date)`; `activities(follow_up_date, follow_up_done)`; `activities(occurred_at)`; `changes(changed_at)`; and the lowercased name on organizations, contacts and deals for sorting.
+Every foreign key; `contacts(status)`; `deals(stage, position)`; `deals(close_date)`; `deals(stage, close_date)` for the Deals filters; `activities(follow_up_date, follow_up_done)`; `activities(occurred_at)`; `changes(changed_at)`; and the lowercased name on organizations, contacts and deals for sorting.
 
 ## Business rules
 
@@ -264,7 +265,7 @@ The backend serves JSON under `/api` with FastAPI. Request and response bodies a
 | `DELETE /api/contacts/{id}` | Delete |
 | `GET /api/contacts/{id}/delete-check` | Deal count and activity count |
 | `GET /api/contacts/{id}/timeline` | Timeline |
-| `GET /api/deals` | List, with organization and contact names, expected revenue and `is_late` |
+| `GET /api/deals` | List, with organization and contact names, expected revenue and `is_late`. Filters: `stage` (repeatable), `close_from` and `close_to` (close date range, both included), and `reached` (a stage reached, counted as in the sales funnel, among deals open now or closed in the past 12 months) |
 | `POST /api/deals` | Create |
 | `GET /api/deals/{id}` | Detail, including `saved_expected_close_date` |
 | `PATCH /api/deals/{id}` | Update, applying the stage rules |
@@ -302,7 +303,7 @@ All three tables work the same way:
 - Clicking a column heading sorts by it; clicking again reverses. An arrow shows the sorted column. The default is Name, A to Z.
 - 25 rows per page. The footer shows "1–25 of 312" with Previous, page numbers and Next.
 - Clicking a row opens the record's page. Each row ends with Edit (pencil) and Delete (trash) icon buttons, with tooltips and labels for screen readers.
-- Numbers, money and dates are right-aligned in JetBrains Mono. Money columns say "(USD)" in the heading and show values like `$125,000`.
+- Money, percentages and counts are right-aligned in JetBrains Mono. Dates are right-aligned in Instrument Sans. Money columns say "(USD)" in the heading and show values like `$125,000`.
 
 | Table | Columns | Search covers |
 |---|---|---|
@@ -312,6 +313,7 @@ All three tables work the same way:
 
 - **Contacts filter:** a segmented control with All, Leads, Qualified and Customers, each with its count. "Add contact" starts with the filter's status (Lead when All is selected), which is how the user adds a new lead or a new customer. A contact with no organization shows "No organization" in gray.
 - **Late deals:** the close date is in dark Raspberry with a "Late" chip beside it.
+- **Deals filters:** the toolbar has a Stage menu (any mix of the six stages) and a Close date range (from and to). Active filters show as chips above the table, such as "Stage: Won", "Close date: Oct 1 to Oct 31, 2026" or "Reached Proposal, past 12 months". Each chip has a button to remove it, and a Clear filters button removes them all. The footer count reads "1–4 of 4 deals matching these filters". Filters live in the address, so a link from the dashboard opens the table already filtered. "Reached a stage" can only be set from the sales funnel. With no matches: "No deals match these filters." and a Clear filters button.
 
 ### Organization page
 
@@ -352,9 +354,16 @@ Dates use a calendar picker so they look the same in every browser.
 
 ### Pipeline
 
-- **Header:** the title, then three figures for the deals still open: Open pipeline (`$4,820,000`), Expected revenue (`$1,915,000`) and Open deals (`18`).
-- **Columns:** six side by side, filling the width, each scrolling on its own and filling the window's height. Each column header shows a dot in the stage's color, the stage name, the number of cards, an "Add deal" button, and the column's value and expected revenue (`$1,240,000 · $620,000 expected`). The Won and Lost columns add "Closed in the past 90 days".
-- **Cards:** white, rounded, with a soft shadow so they read as movable. Each shows the deal name (two lines at most), the organization, the value in JetBrains Mono, the probability, the main contact if there is one, and "Closes Dec 15, 2026" or "Closed Nov 2, 2026". A late card shows the close date in dark Raspberry and a "Late" chip.
+- **Header:** the title, with the line "Drag a card to change its stage or its place in a column." under it.
+- **Figures band:** a Midnight band under the header, matching the dashboard's, with three figures for the deals still open: Open pipeline (`$2,660,000`), Expected revenue (`$1,162,250`) and Open deals (`19`). Labels are in Mist muted and figures in white JetBrains Mono. The "Add deal" button sits at the band's right end.
+- **Columns:** six white panels side by side, filling the width, each scrolling on its own and filling the window's height. Each column header shows a square in the stage's color, the stage name, the number of cards, and an "Add deal" button (a plus icon). Under that, a thin bar in the stage's color shows the column's value against the largest column, then the column's Value and Expected revenue side by side. The Won and Lost columns add "Closed in the past 90 days".
+- **Cards:** light gray (Card gray), rounded, with no shadow at rest. Under the pointer a card turns white with a thin Cerulean outline and a soft shadow, to show it can be picked up. Each card shows:
+  - the deal name, two lines at most
+  - the organization
+  - the value in JetBrains Mono and the probability, with a "Late" chip at the right if the deal is late
+  - the main contact (or "No main contact") and the close date, such as "Dec 15, 2026"
+
+  The column tells whether the date is expected or actual; pointing at the date says "Expected close" or "Closed". A late card shows its close date in dark Raspberry.
 - **Dragging:** the whole card is the handle. While dragging, a Cerulean line shows where the card will land and the column under it is tinted. Columns scroll when the card nears their top or bottom, and the board scrolls sideways near its edges. A card can be dropped anywhere in any column, including higher or lower in its own column.
 - **On drop:** the card stays where it was dropped, and the column and board figures change at once, worked out in the browser from the cards on the board. The move is then saved. If saving fails, the card goes back and an error message shows. Moving to Won shows a message such as "Fleet planning study moved to Won. Dana Whitfield is now a customer."
 - **Clicking** a card without dragging opens the deal's page.
@@ -366,30 +375,60 @@ Dates use a calendar picker so they look the same in every browser.
 
 The dashboard answers "how are sales going" at a glance. Every money figure is in US dollars. "Past 12 months" means the current calendar month and the 11 before it.
 
-**Header:** "Dashboard", with today's date in Instrument Serif ("Monday, November 30, 2026").
+**Header:** "Dashboard", with today's date beside it in Instrument Serif ("Monday, November 30, 2026"), and the "Add deal" button at the right.
 
-**Figures row**, four tiles:
+**Arrangement**, as in the chosen mockup:
 
-| Tile | Figure | Line under it |
+1. The Midnight band, full width: the headline figures on the left and Revenue won by month on the right.
+2. Three equal panels: Follow-ups, Open pipeline by stage, and Won and lost by month. The Follow-ups heading and first items are visible without scrolling at 1440 × 900.
+3. Sales funnel (five twelfths wide) beside Recent activity (seven twelfths).
+
+**The Midnight band** is the dashboard's one bold element. Its left column holds the figures:
+
+| Figure | How it's shown | Note under it |
 |---|---|---|
-| Revenue won | Value of deals won in the past 12 months | "11 deals won in the past 12 months" |
-| Open pipeline | Value of open deals | "18 open deals" |
-| Expected revenue | Sum of each open deal's value × probability | "Weighted by probability of close" |
-| Win rate | Won ÷ (won + lost), for deals closed in the past 12 months | "11 won, 6 lost". With none closed: "No closed deals yet" |
+| Revenue won, past 12 months | Large, in white JetBrains Mono | "10 deals won, average $108,000" |
+| Open pipeline | A row with the label at left and the figure at right | "19 open deals" |
+| Expected revenue (each open deal's value × probability, summed) | Same | "Weighted by probability" |
+| Win rate (won ÷ (won + lost), for deals closed in the past 12 months) | Same | "10 won, 6 lost". With none closed, the figure is "None" and the note "No closed deals yet" |
+
+Rows are separated by faint Sea Mist lines. Labels are in Sea Mist and notes in Mist muted.
 
 **Charts and lists:**
 
-- **Revenue won by month:** a line chart over the past 12 months, with a Sea Green line, a dot on each month and a light, solid Sea Green fill under the line. The y-axis uses short amounts (`$250K`, `$1.2M`). Hovering a month shows "March 2026: $340,000 from 3 deals".
-- **Deals won and lost by month:** a bar chart over the same months, with Won bars in Sea Green and Lost bars in gray, and the count above each bar.
-- **Open pipeline by stage:** the pipeline visual. One row per open stage with its name, count and a horizontal bar in the stage's color. The bar's full length is the stage's value, and a darker inner part is its expected revenue. Labels give both amounts. Clicking a row opens the Pipeline.
-- **Sales funnel:** a funnel with one band per stage in the order New, Qualified, Proposal, Negotiation, Won, each in the stage's color, showing the value that reached that stage and its share of New's value. It covers deals that are open now or were closed in the past 12 months. Which stages a deal has reached:
+- **Revenue won by month** (in the band): a line chart over the past 12 months. The line is Sea Green, straight between months, with a dot on each month and a light, solid Sea Green fill under it. A dashed line marks the monthly average, labeled "Monthly average $90K". The y-axis uses short amounts (`$100K`, `$1.2M`), and a legend names both lines. Pointing at a month shows "October 2026, 2 deals", "$175,000" and "Click to see these deals".
+- **Won and lost by month:** a bar chart over the same months, on one dollar scale. For each month, a Sea Green bar rises above a center line for the value won, and a gray bar hangs below it for the value lost. Gridlines mark each $100K on both sides. A legend says "Won, above the line" and "Lost, below it". The footer gives the totals: "Won, 10 deals $1,080,000" and "Lost, 6 deals $470,000". Pointing at a month shades it and shows the month, "Won $175,000, 2 deals", "Lost $105,000, 1 deal" and "Click to see these deals".
+- **Open pipeline by stage:** the pipeline visual. Each open stage has a row:
+  - its name and deal count, with its value at the right
+  - a horizontal bar in the stage's color, whose full length is the value and whose darker part is the expected revenue
+  - "Expected revenue" with that amount at the right
+
+  The footer gives the open pipeline and expected revenue totals. An "Open the pipeline" link in the panel heading opens the Pipeline.
+- **Sales funnel:** a flowing funnel read left to right, with the stages in the order New, Qualified, Proposal, Negotiation, Won. Each stage is:
+  - a solid block in the stage's color, as tall as the value that reached it and centered on one line, so the shape narrows as value drops away (at least 14 pixels tall, so a small stage stays visible)
+  - joined to the next stage by a curved section in a light version of its color, which shows the share of value that moved on ("82%")
+  - labeled with its name above and, below, its value and its share of New's value ("$3,105,000", "74% of New")
+
+  A sentence under the funnel sums it up: "Of the $4,210,000 that entered the funnel, $1,080,000 (26%) was won." The funnel covers deals that are open now or were closed in the past 12 months. Which stages a deal has reached:
   - A Won deal has reached every stage.
   - An open deal has reached every stage up to the furthest one it's in now or has been in, by its stage history.
   - A Lost deal has reached every stage up to the furthest open stage it was in before it was lost.
-- **Follow-ups:** two groups, Overdue (with a count in a Raspberry badge) and Next 7 days. Each item has a checkbox to mark it done, the type icon, the description on one line, the contact or deal as a link, and when it's due ("3 days overdue", "Due today", "Due tomorrow", "Due Thu, Dec 3"). Overdue items are listed oldest first and upcoming ones soonest first. The panel scrolls if the list is long.
-- **Recent activity:** the 10 newest timeline entries from across the app (activities, stage changes and status changes), each with its record as a link and a time ("2 hours ago", "Yesterday", "Nov 24").
+- **Follow-ups:** two groups, Overdue (with a count in a Raspberry badge) and Next 7 days (with a gray count). Each item has a checkbox to mark it done, the description on one line, the contact or deal as a link under it, and when it's due at the right ("21 days overdue" in dark Raspberry, "Due today", "Due tomorrow", "Due Wed, Dec 2"). Overdue items are listed oldest first, and upcoming ones soonest first. Each group shows its first 3 items, and "Show all 6 overdue" or "Show all 7" opens the rest of that group in the panel.
+- **Recent activity:** the 10 newest timeline entries from across the app (activities, stage changes and status changes). They're grouped under "Today", the day's name and date for the past week ("Friday, November 27"), and "Earlier". Each entry shows its type icon, its text, its record as a link and a time ("2 hours ago", "Nov 24").
 
-**Suggested arrangement** (the mockups may change it): the figures row; Revenue won by month (two thirds wide) beside Follow-ups (one third); then Open pipeline by stage, Sales funnel and Deals won and lost in three equal panels; then Recent activity. Follow-ups must be visible without scrolling at 1440 × 900.
+**Drilling in.** Every figure and chart part opens the Deals table with filters set (Decision 12):
+
+| Click | The Deals table shows |
+|---|---|
+| Revenue won | Won deals closed in the past 12 months |
+| Open pipeline or Expected revenue | Open deals: New, Qualified, Proposal and Negotiation |
+| Win rate | Won and Lost deals closed in the past 12 months |
+| A month on Revenue won by month | Won deals closed that month |
+| A month's won bar or lost bar on Won and lost by month | Won deals, or Lost deals, closed that month |
+| A stage row in Open pipeline by stage | That stage's deals |
+| A stage block of the sales funnel | Deals that reached that stage, among deals open now or closed in the past 12 months |
+
+Clickable parts show a hand pointer and a light highlight under the pointer, and their tooltip ends with "Click to see these deals". Each can be reached with the Tab key and opened with Enter, and has a label for screen readers, such as "October 2026: won $175,000 from 2 deals. Show these deals."
 
 The dashboard loads fresh figures each time it opens, so it reflects a deal just marked Won or a follow-up just added.
 
@@ -397,7 +436,7 @@ The dashboard loads fresh figures each time it opens, so it reflects a deal just
 
 With no data, every screen still looks finished:
 
-- **Dashboard:** a "Get started" panel at the top with three steps (Add an organization, Add a contact, Add a deal), each with a button that opens its form. Tiles show `$0` and `0`. Charts keep their axes with a short note in the middle ("No deals won in the past 12 months"). Follow-ups says "No follow-ups due. Log an activity on a contact or deal and give it a follow-up date." Recent activity says "Nothing yet."
+- **Dashboard:** a "Get started" panel at the top with three steps (Add an organization, Add a contact, Add a deal), each with a button that opens its form. The band's figures show `$0` and `0`. Charts keep their axes with a short note in the middle ("No deals won in the past 12 months"). Follow-ups says "No follow-ups due. Log an activity on a contact or deal and give it a follow-up date." Recent activity says "Nothing yet."
 - **Tables:** inside the panel, a headline in Instrument Serif ("No organizations yet"), one line on what goes here ("Add the companies you do business with."), and the add button.
 - **Deals and Pipeline with no organizations:** "Deals belong to an organization. Add an organization first." with an "Add organization" button.
 - **Pipeline with organizations but no deals:** all six columns with their headers, $0 totals, "No deals" in each column, and working "Add deal" buttons.
@@ -405,7 +444,11 @@ With no data, every screen still looks finished:
 
 ## Visual design
 
-The brand guidelines take priority over general design guidance. The look is calm and precise: plenty of white space, few lines, color used for meaning, and numbers set in a monospace font so they line up.
+The brand guidelines take priority over general design guidance. The look is calm and precise: plenty of white space, few lines, color used for meaning, and figures set in a monospace font so they line up.
+
+### Chosen design: Option B, Midnight band
+
+The look follows `docs/mockups/option-b-midnight.html`, with its screenshot `option-b-midnight.png` beside it. It was chosen over Options A (Calm) and C (Workspace), which are kept in the same folder, because it looks very modern and has a nice feel to it. Its one bold element is the Midnight band at the top of the dashboard, holding the headline figures and the revenue chart, and repeated on the Pipeline for the board figures. Everything else is quiet white panels with table-style lists. Where this spec and the mockup differ, this spec wins.
 
 ### Colors
 
@@ -417,7 +460,10 @@ The brand guidelines take priority over general design guidance. The look is cal
 | Muted ink | `#4C727E` | Secondary text (5.2:1 on white, 4.7:1 on the page background) |
 | Divider | `#E4E9EB` | Lines between table rows and list items |
 | Input border | `#7E99A2` | Borders of text boxes and pickers (3:1 on white) |
-| Sea Mist | `#CDD8DB` | Text on the top bar; Lost chip with Midnight text |
+| Sea Mist | `#CDD8DB` | Text on the top bar and labels on the Midnight band (8.3:1); Lost chip with Midnight text |
+| Mist muted | `#9FB6BD` | Notes, chart labels and axes on the Midnight band (5.7:1) |
+| Card gray | `#F4F7F8` | Pipeline cards at rest inside the white columns |
+| Grid line | `#EDF1F2` | Chart gridlines on white |
 | Sea Green | `#06D6A0` | Primary button, current section, Won and Customer chips (Midnight text), Revenue won line and Won bars |
 | Sea Green hover | `#06C593` | Primary button on hover (Midnight text, 5.4:1) |
 | Sea Green text | `#047D5E` | Sea Green text on white |
@@ -441,18 +487,23 @@ All fonts are served by the app from `@fontsource` packages.
 | Use | Font | Size and weight |
 |---|---|---|
 | Page title | Instrument Sans | 28 px, semibold |
-| Panel title | Instrument Sans | 16 px, semibold |
+| Panel title | Instrument Sans | 15 px, semibold |
 | Body, table cells, form fields | Instrument Sans | 14 px, regular |
-| Labels and captions | Instrument Sans | 12 px, medium |
-| Dashboard date, empty-state headlines | Instrument Serif | 24 px |
-| Figures on tiles | JetBrains Mono | 28 px, semibold |
-| Money, percentages, counts and dates in tables and cards | JetBrains Mono | 13 px |
+| Labels, notes and captions | Instrument Sans | 12 to 13 px, regular or medium |
+| Dates | Instrument Sans with tabular figures | the size of the text around them |
+| Dashboard date, empty-state headlines | Instrument Serif | 20 px |
+| Revenue won on the dashboard band | JetBrains Mono | 42 px, medium |
+| Other figures on the dashboard and pipeline bands | JetBrains Mono | 18 to 20 px, medium |
+| Money, percentages and counts in tables, lists and cards | JetBrains Mono | 13 to 14 px, medium |
+
+JetBrains Mono is used only for money, percentages and counts. Dates, labels and chart axes stay in Instrument Sans.
 
 ### Shape and spacing
 
 - 4-pixel spacing grid. Panels have 24 pixels of padding, with 24 pixels between panels.
-- Corners: panels 16 px, cards 12 px, buttons and inputs 8 px, chips fully rounded.
-- Panels have no outline and, at most, a very soft shadow. Pipeline cards have a soft shadow that grows while dragging.
+- Corners: the Midnight bands 16 px, panels 14 px, pipeline cards 9 px, buttons and inputs 8 px, chips and count badges fully rounded.
+- Panels have no outline and no shadow. A pipeline card gets a soft shadow under the pointer and a larger one while it's dragged.
+- Lists inside panels are laid out like tables: figures right-aligned, rows separated by Divider lines.
 - Buttons: primary is Sea Green with Midnight text; secondary is a light Midnight tint with Midnight text; delete is Raspberry strong with white text; icon buttons are plain until hovered.
 - Every control shows a 2-pixel Cerulean focus ring when reached by keyboard.
 - Icons come from the Lucide set: note, phone, mail, an arrow for stage changes and a person with a check for status changes.
@@ -460,8 +511,11 @@ All fonts are served by the app from `@fontsource` packages.
 
 ### Charts
 
-- Labels and axes in Muted ink, 12 px. Light dashed horizontal grid lines only.
-- Tooltips are white panels with the month or stage and the exact amount, such as `$340,000`.
+- Labels and axes in Instrument Sans, 11 px: Muted ink on white, Mist muted on Midnight.
+- Solid hairline horizontal gridlines only: Grid line on white, Sea Mist at 12% opacity on Midnight.
+- Lines are 2 px and straight between months, with a dot on each month. Averages are dashed lines with a label.
+- Bars have 2 px rounded ends.
+- Tooltips are white panels with the month or stage, the exact amount in JetBrains Mono, such as `$175,000`, and "Click to see these deals" on clickable parts.
 - Every series has a text label or legend, so color is never the only cue.
 
 ## Sample data
@@ -473,7 +527,7 @@ The sample data belongs to a small aviation consulting firm. It's generated from
 - **35 deals,** named for consulting and analysis engagements such as "Fleet planning study", "A320neo portfolio valuation", "Lease return condition review", "Maintenance reserve analysis", "Route network profitability review", "ATR 72 replacement mission analysis", "Direct operating cost benchmark", "Sale-leaseback due diligence", "MRO hangar capacity study", "Airport traffic forecast" and "Engine shop visit cost forecast".
   - Stages: New 5, Qualified 5, Proposal 5, Negotiation 4, Won 10, Lost 6.
   - Values from $25,000 to $500,000, rounded to $5,000, with about 25 of them between $50,000 and $200,000.
-  - Won and Lost deals closed across the past 12 months, with at least one win in 10 of those months, and 4 wins and 2 losses in the past 90 days so the board's Won and Lost columns have cards.
+  - Won and Lost deals closed across the past 12 months, with at least one win in 9 of those months, and 4 wins and 2 losses in the past 90 days so the board's Won and Lost columns have cards.
   - Open deals expected to close in the next 3 months, except 3 that are 5 to 40 days late.
   - 3 open deals have a probability set by hand.
   - All but 2 deals have a main contact, and every Won deal's main contact is a customer.
@@ -507,13 +561,14 @@ The targets assume the large data set on a typical laptop.
 - Late at the edge (close date yesterday and today).
 - Dashboard figures against a small hand-built data set, including the funnel with a skipped stage and a Lost deal.
 - Card positions after moves within and between columns.
-- Search, sort, filter and paging for each list.
+- Search, sort, filter and paging for each list, including the Deals filters: several stages, a close date range with both ends included, and "reached a stage" matching the funnel's count.
+- The dashboard's monthly won and lost values add up to its totals.
 - Start fresh empties the database and a restart doesn't refill it. A new database is filled with the sample data. Data written once is still there when the app starts again.
 - The seed command: `yes` replaces the data, anything else changes nothing, `--yes` skips the question.
 - The sample data matches the counts and rules above.
 - Response times against the large data set.
 
-**Frontend unit tests (Vitest):** money, percentage and date formats; follow-up due labels; the deal form filling in probability and close date when the stage changes; board and column totals after a move; delete dialog wording from the counts.
+**Frontend unit tests (Vitest):** money, percentage and date formats; follow-up due labels; the deal form filling in probability and close date when the stage changes; board and column totals after a move; delete dialog wording from the counts; the Deals table address built from each dashboard click; filter chip wording.
 
 **End-to-end tests (Playwright Test, installed Google Chrome):** they start their own servers and reset the test database before each test file. Any error in the browser console fails the test.
 
@@ -522,7 +577,7 @@ The targets assume the large data set on a typical laptop.
 3. The contacts status filter; linked records on each record page; the main contact picker listing only the organization's contacts.
 4. The pipeline: drag to another column and check the stage and probability in the Deals table; reorder within a column and check it after a refresh; totals change as soon as the card drops; add a deal in a column; a late card; Won sets today's date and makes the contact a customer; moving back to an open stage restores the expected close date; old Won and Lost deals don't show.
 5. Activities: log one on a contact and on a deal with a follow-up; timelines in order, including the deal's activity on the contact and organization timelines and the stage and status entries; follow-ups on the dashboard; mark one done.
-6. The dashboard changes after a deal is won and after a follow-up is added.
+6. The dashboard changes after a deal is won and after a follow-up is added. Clicking a month on each chart, a stage row, a funnel stage and each figure opens the Deals table with the right filter chips and the same number of deals the dashboard showed; removing a chip widens the list, and the filters survive a refresh.
 7. Start fresh: every screen with no data, then adding the first records from the empty states.
 8. With the large data set, each screen opens and each search returns within 1 second.
 
