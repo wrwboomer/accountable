@@ -9,8 +9,15 @@
 - Build: `docs/plan.md` written, with the files that change, nine phases of work, the risks, and the proof (unit, end-to-end and by-hand checks mapped to each success criterion).
 - Build: every requirement in `docs/spec.md` has an ID (96 in all). Each phase in `docs/plan.md` lists the IDs it delivers, and a table at the end of the plan traces every ID to its phases and the tests that prove it.
 
+- Build Phase 1: project skeleton and the three commands. `npm run dev` checks Node and uv, installs packages when needed, refuses a busy port, starts both servers, prints the address and opens the browser, and Ctrl+C stops both. `npm test` runs the frontend type check and Vitest, pytest, and Playwright in the installed Chrome. The backend's test client uses `httpx2`, the successor to HTTPX that Starlette now asks for.
+
 ## Next
 
-- Build: review `docs/plan.md`, then build Phase 1.
+- Build Phase 2: database, sample data, the seed command and Start fresh.
 
-The app hasn't been built yet, so there's nothing to run.
+## Running it
+
+Node.js 24 or later and uv must be installed. From the repo root:
+
+- `npm run dev` starts Accountable at http://localhost:5173. So far it shows only a placeholder page with today's date.
+- `npm test` runs every test.
