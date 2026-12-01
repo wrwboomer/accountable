@@ -17,9 +17,11 @@
 
 - Build Phase 4: lists, timelines, pipeline and dashboard API. Lists search, sort and page in the database, with the Deals filters (stage, close date range, and reached, which shares one query with the funnel). Timelines follow Decision 7. With the large data set every list answers in under 20 ms, the dashboard in about 20 ms and the pipeline in about 16 ms, far inside the targets.
 
+- Build Phase 5: frontend foundation. The drag-and-drop trial passed first: with over 1,000 cards in a column, a card dropped deep in a virtualized column lands exactly where it was dropped, within a column and across columns, so the fallback in the plan isn't needed. Then the brand tokens, the app shell (top bar, Settings with Start fresh, loading and not-found states), the shared parts (table, pagination, filter chips, empty states, chips, delete dialogs, timeline) and the four forms with their pickers. The large data set now puts its first 1,000 deals in New, so the board tests have a column of over 1,000 cards.
+
 ## Next
 
-- Build Phase 5: frontend foundation, starting with the drag-and-drop trial.
+- Build Phase 6: tables and record pages.
 
 ## Running it
 

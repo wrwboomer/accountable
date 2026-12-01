@@ -177,7 +177,8 @@ def load(conn: sa.Connection) -> None:
     deal_rows, change_rows = [], []
     positions = dict.fromkeys(rules.STAGE_IDS, 0)
     for i in range(1, COUNT + 1):
-        stage = rng.choice(rules.STAGE_IDS)
+        # The first 1,000 deals are New, so one column holds over 1,000 cards for the board tests.
+        stage = "new" if i <= 1000 else rng.choice(rules.STAGE_IDS)
         org_id = rng.randint(1, COUNT)
         contact_id = org_id if org_id % 10 else None
         if stage in rules.CLOSED_STAGES:

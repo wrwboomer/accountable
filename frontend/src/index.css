@@ -1,5 +1,6 @@
 @import 'tailwindcss';
 
+/* Fonts are served by the app, so nothing loads from Google (Decision 3). */
 @import '@fontsource/instrument-sans/400.css';
 @import '@fontsource/instrument-sans/500.css';
 @import '@fontsource/instrument-sans/600.css';
@@ -7,14 +8,99 @@
 @import '@fontsource/jetbrains-mono/400.css';
 @import '@fontsource/jetbrains-mono/500.css';
 
+/* The brand tokens from the spec's Colors, Type, and Shape and spacing tables. */
 @theme {
   --font-sans: 'Instrument Sans', system-ui, sans-serif;
   --font-serif: 'Instrument Serif', Georgia, serif;
   --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+
+  --color-page: #f0f4f5;
+  --color-panel: #ffffff;
+  --color-midnight: #073b4c;
+  --color-muted: #4c727e;
+  --color-divider: #e4e9eb;
+  --color-input: #7e99a2;
+  --color-sea-mist: #cdd8db;
+  --color-mist-muted: #9fb6bd;
+  --color-card: #f4f7f8;
+  --color-grid: #edf1f2;
+  --color-sea-green: #06d6a0;
+  --color-sea-green-hover: #06c593;
+  --color-sea-green-text: #047d5e;
+  --color-marigold: #ffc145;
+  --color-marigold-text: #8a6825;
+  --color-coral: #f78c6b;
+  --color-coral-text: #a15b46;
+  --color-cerulean: #118ab2;
+  --color-cerulean-strong: #107ea3;
+  --color-cerulean-text: #0f7799;
+  --color-raspberry: #ef476f;
+  --color-raspberry-strong: #c43a5b;
+  --color-lost: #a8bac0;
+
+  --radius-band: 16px;
+  --radius-panel: 14px;
+  --radius-card: 9px;
+  --radius-control: 8px;
+
+  --shadow-card-hover: 0 2px 8px rgb(7 59 76 / 0.1);
+  --shadow-card-drag: 0 10px 24px rgb(7 59 76 / 0.18);
 }
 
-body {
-  font-family: var(--font-sans);
-  background: #f0f4f5;
-  color: #073b4c;
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  body {
+    margin: 0;
+    font-family: var(--font-sans);
+    font-size: 14px;
+    background: var(--color-page);
+    color: var(--color-midnight);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Every control shows a 2-pixel Cerulean focus ring when reached by keyboard. */
+  :focus-visible {
+    outline: 2px solid var(--color-cerulean);
+    outline-offset: 2px;
+  }
+
+  button {
+    cursor: pointer;
+  }
+
+  button:disabled {
+    cursor: default;
+  }
+}
+
+@utility tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Transitions are short and turn off when the computer asks for reduced motion. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0ms !important;
+    animation-duration: 0ms !important;
+  }
+}
+
+/* The calendar picker in the brand's colors. */
+.accountable-calendar {
+  --rdp-accent-color: var(--color-cerulean-strong);
+  --rdp-accent-background-color: rgb(17 138 178 / 0.1);
+  --rdp-day-height: 36px;
+  --rdp-day-width: 36px;
+  --rdp-day_button-height: 34px;
+  --rdp-day_button-width: 34px;
+  --rdp-today-color: var(--color-cerulean-text);
+  font-size: 13.5px;
+  color: var(--color-midnight);
 }
