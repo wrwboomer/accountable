@@ -14,7 +14,7 @@ Nothing exists yet apart from the docs, so almost every file is new. `README.md`
 
 | File | New or changed | What it holds |
 |---|---|---|
-| `package.json` | New | npm workspaces (`frontend`), `@playwright/test` as a dev dependency, and the scripts: `dev`, `test`, `seed`, plus `test:frontend`, `test:backend` and `test:e2e`, which `test` runs in that order and stops at the first failure |
+| `package.json` | New | npm workspaces (`frontend`), `@playwright/test` as a dev dependency, and the scripts: `dev`, `test`, `seed`, plus `test:frontend`, `test:backend` and `test:e2e`, which `test` runs in that order. It runs all three even when one fails, then exits with an error if any test failed. |
 | `package-lock.json` | New | Locked npm versions |
 | `pyproject.toml` | New | Python 3.12 project: FastAPI, Uvicorn, SQLAlchemy, email-validator; dev dependencies pytest, HTTPX and Ruff; pytest settings (tests in `backend/tests`, repo root on the import path); Ruff settings |
 | `uv.lock` | New | Locked Python versions |
