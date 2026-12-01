@@ -87,15 +87,18 @@ export function Column({ stage, label, cards, totals, largestValue, onAdd }: Pro
             style={{ width: `${Math.max(share * 100, totals.value_usd > 0 ? 2 : 0)}%`, background: swatch.fill }}
           />
         </div>
-        <dl className="mt-2.5 grid grid-cols-2 gap-2 text-[12px]">
+        <dl className="mt-2.5 flex justify-between gap-2 text-[12px] whitespace-nowrap">
           <div>
             <dt className="text-muted">Value</dt>
             <dd className="font-mono text-[13px] font-medium" data-testid="column-value">
               {usd(totals.value_usd)}
             </dd>
           </div>
-          <div>
-            <dt className="text-muted">Expected revenue</dt>
+          <div className="text-right">
+            {/* "Expected", as in the mockup, so the label fits a column when the window is 1,280 pixels wide. */}
+            <dt className="text-muted" title="Expected revenue">
+              Expected<span className="sr-only"> revenue</span>
+            </dt>
             <dd className="font-mono text-[13px] font-medium" data-testid="column-expected">
               {usd(totals.expected_revenue_usd)}
             </dd>

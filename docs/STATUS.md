@@ -21,14 +21,16 @@
 
 - Build Phase 6: tables and record pages. Organizations, Contacts and Deals tables with search, sort, paging and their filters, all kept in the address; the organization, contact and deal pages with figures, linked records, the stage track and timelines; logging, editing and deleting activities and marking follow-ups done; the delete dialogs, including moving or deleting an organization's last deals; and the empty states. Two findings along the way: Vite 8 allows one dev server per project, so the end-to-end tests start theirs with `--bypass-lock` to run while the app is open; and form messages now have reserved space, because a message appearing on blur moved the fields below it and made the next click miss.
 
+- Build Phase 7: pipeline board. The Midnight band shows the open pipeline, expected revenue and number of open deals. The band and column figures are worked out in the browser from the cards on the board, so they change as soon as a card drops. A card can be dropped anywhere in any column and is saved on drop; if saving fails, the card goes back and an error shows. Moving a deal to Won shows a message naming any contact who became a customer. Clicking a card opens the deal. Each column's Add deal button opens the deal form at that stage, and the new card goes to the top of the column. With no organizations the page asks for one first; with organizations but no deals it shows six empty columns with $0 totals. Column headers label the second figure "Expected", as the mockup does, so it fits in a column at 1,280 pixels wide; screen readers hear "Expected revenue".
+
 ## Next
 
-- Build Phase 7: pipeline board.
+- Build Phase 8: dashboard and drill-down.
 
 ## Running it
 
 Node.js 24 or later and uv must be installed. From the repo root:
 
-- `npm run dev` starts Accountable at http://localhost:5173. So far it shows only a placeholder page with today's date.
+- `npm run dev` starts Accountable at http://localhost:5173. Organizations, Contacts, Deals and Pipeline work. The dashboard is still a placeholder until Phase 8.
 - `npm run seed` replaces all data with the sample data, after asking. `npm run seed -- --yes` skips the question.
 - `npm test` runs every test.

@@ -1,11 +1,18 @@
 import { useQueryClient } from '@tanstack/react-query'
+import { Plus } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
+import { EmptyState } from '@/components/EmptyState'
+import { DealForm } from '@/components/forms/DealForm'
+import { OrganizationForm } from '@/components/forms/OrganizationForm'
 import { PageLoading } from '@/components/layout/Loading'
+import { PageHeader } from '@/components/layout/PageHeader'
+import { Button } from '@/components/ui/button'
 import { Board } from '@/features/pipeline/Board'
-import { applyMove, type Columns } from '@/features/pipeline/pipelineTotals'
+import { BoardBand } from '@/features/pipeline/BoardBand'
+import { applyMove, boardTotals, type Columns } from '@/features/pipeline/pipelineTotals'
 import { api, ApiError } from '@/lib/api'
-import { keys, usePipeline, useStageInfo } from '@/lib/queries'
+import { keys, useOrganizations, usePipeline, useStageInfo } from '@/lib/queries'
 import type { Board as BoardData, DealWriteResult, StageId } from '@/lib/types'
 
 function toColumns(board: BoardData): Columns {
@@ -19,9 +26,12 @@ function toBoard(columns: Columns, stages: StageId[]): BoardData {
 export function PipelinePage() {
   const board = usePipeline()
   const info = useStageInfo()
+  const orgs = useOrganizations({ page_size: 1 })
   const queryClient = useQueryClient()
   const [columns, setColumns] = useState<Columns | null>(null)
   const columnsRef = useRef<Columns | null>(null)
+  const [adding, setAdding] = useState<StageId | null>(null)
+  const [addingOrg, setAddingOrg] = useState(false)
 
   useEffect(() => {
     if (board.data) setColumns(toColumns(board.data))
@@ -74,11 +84,39 @@ export function PipelinePage() {
     [info, queryClient],
   )
 
-  if (!columns || !info.ready) return <PageLoading />
+  if (!columns || !info.ready || !orgs.data) return <PageLoading />
+
+  const header = <PageHeader title="Pipeline" subtitle="Drag a card to change its stage or its place in a column." />
+  if (orgs.data.total === 0) {
+    return (
+      <div className="mx-auto max-w-[1440px]">
+        {header}
+        <div className="rounded-panel bg-panel">
+          <EmptyState
+            headline="No deals yet"
+            line="Deals belong to an organization. Add an organization first."
+            action={
+              <Button onClick={() => setAddingOrg(true)}>
+                <Plus size={16} /> Add organization
+              </Button>
+            }
+          />
+        </div>
+        <OrganizationForm open={addingOrg} onOpenChange={setAddingOrg} />
+      </div>
+    )
+  }
+
   return (
     <div className="flex h-full flex-col">
-      <h1 className="mb-4 text-[28px] font-semibold">Pipeline</h1>
-      <Board columns={columns} onMove={move} onAdd={() => {}} />
+      {header}
+      <BoardBand totals={boardTotals(columns)} onAdd={() => setAdding('new')} />
+      <Board columns={columns} onMove={move} onAdd={setAdding} />
+      <DealForm
+        open={adding !== null}
+        onOpenChange={(open) => !open && setAdding(null)}
+        initial={{ stage: adding ?? 'new' }}
+      />
     </div>
   )
 }
