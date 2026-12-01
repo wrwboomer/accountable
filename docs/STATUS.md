@@ -40,6 +40,49 @@
   - On computers whose scrollbars take up room (Windows, Linux, and Macs set to always show them), each scrolling pipeline column's scrollbar made its cards 15 px narrower than the mockup's, so most contact names were cut off. Columns now use a thin scrollbar in their right padding, and every column's cards are the mockup's width. The column's "+" button also has the mockup's gray square.
   - Differences left as they are: the stage values and monthly figures differ from the mockup's (the spec sets only the totals and counts), the top bar shows a plain wordmark and a gear icon as the spec says, and Recent activity says "Yesterday" for the day before.
 
+- Reviewed the whole branch against `docs/REVIEW.md` on December 1, 2026, and fixed the five Important findings. Each fix has a test that failed first:
+  - Pipeline: a card dropped in the gap between two cards, or beside them in the column's padding, went to the bottom of the column, and the drop line vanished in the gap. The whole column now takes a drop. Outside the cards, a drop lands by the pointer's height: between the cards around it, or at the bottom below the last card. The column draws the drop line in the gaps. (`e2e/pipeline.spec.ts`, `pipelineTotals.test.ts`)
+  - Pipeline: a card dropped on a column's header didn't move. It now lands at the top of that column (SCR-13).
+  - Search: a pause after typing a space removed the space, so `Bramblewood Air` became `BramblewoodAir` and found nothing. The box now keeps the space. (`SearchBox.test.tsx`)
+  - Deal form: changing between two open stages replaced a close date the user had just chosen with the saved date, or with 30 days out for a new deal. The date now stays. Moving to or from Won or Lost still fills it in, as Decision 9 says. (`dealFormRules.test.ts`)
+  - Security: any website could empty the app, because a page on another site can make the browser post to `/api/data/clear` without asking. Start fresh now needs the JSON body `{"confirm": true}`, which a browser won't send to another site unless the server agrees. The spec's API-12 says so. (`test_start_fresh.py`)
+
+## Known issues
+
+Found in the same review and still open. None of them blocks the merge under `docs/REVIEW.md`.
+
+Bugs:
+
+- Failed loads other than a missing record are never shown. If the backend is down or answers with an error, the pipeline, dashboard and record pages show gray placeholders forever. Tables show no rows and no message, a failed timeline says "No activity yet.", and the delete dialog stays on "Checking what this affects". `/deals/abc` gets a 422 from the backend, so it never says "This deal doesn't exist" (SCR-1). The "Couldn't load…" message in `frontend/src/lib/api.ts` is never used.
+- A table can get stuck on an empty page. With 26 organizations, deleting the only row on page 2 leaves an empty table, "26–25 of 25", and no page buttons, because there is only one page (`frontend/src/components/Pagination.tsx`).
+- Organization names with a non-ASCII capital letter, such as "Österreich Air", break three things, because SQLite's `lower()` changes only A to Z (`backend/repos/organizations.py`, `backend/tables.py`):
+  - Saving a duplicate gives a 500, and the user sees "Couldn't save. Check your connection" instead of Decision 10's message.
+  - "österreich air" is accepted as a second organization.
+  - Searches don't ignore case for those letters.
+- A failed board move restores a snapshot of the whole board (`frontend/src/pages/PipelinePage.tsx`). With two moves still saving, the first one failing also undoes the second on screen, and the wrong board goes into the cache.
+- With only $0 deals, the dashboard band says "2 deals won", but the revenue chart says "No deals won in the past 12 months". The funnel does the same (`RevenueChart.tsx`, `SalesFunnel.tsx`).
+- Short dollar amounts from $999,500 to $999,999 show as "$1000K" (`usdShort` in `frontend/src/lib/format.ts`).
+
+Security:
+
+- The backend on port 8000 doesn't check the Host header, so a page using DNS rebinding could read the data. Not tested.
+
+Differences from the spec and plan:
+
+- SCR-27: months, bars and funnel stages with no deals aren't links. This was a deliberate choice (Phase 8 above), but the spec still says every chart part opens the Deals table.
+- SCR-13: a column isn't tinted while a card is reordered within it. The tint starts only when a card enters a column, and a drag that starts in the column never enters it.
+- Decision 11: a new activity's "When" (`ActivityForm.tsx`) and Recent activity's "2 hours ago" times use the browser's clock instead of the backend's today. This shows only when `ACCOUNTABLE_TODAY` is set.
+- TS-3: `e2e/fixtures.ts` lets the browser's 404, 409 and 422 network lines through, while the spec says any console error fails a test. The by-hand console check (criterion 9) will see them, for example after a duplicate organization name.
+- TS-4: the by-hand checks under "Still to check by hand" are still open, so Phase 9's proof isn't complete.
+
+Nits (style and naming, not blocking):
+
+- Some functions lack type hints on `today` or `requested_close_date`: `_funnel` and `_follow_ups` in `backend/repos/dashboard.py`, `_entry` in `backend/repos/timeline.py`, and `change_stage` in `backend/repos/deals.py`.
+- The stage list is written out in several places: `rules.STAGES`, `Stage` in `backend/schemas.py`, a second `Stage` in `backend/routes/deals.py`, the check constraint in `backend/tables.py`, and the zod enum in `DealForm.tsx`. The plan names `rules.py` as the single source.
+- Timelines return `next_cursor` as a string (`backend/repos/timeline.py`) but take `cursor` as a whole number.
+- `GET /api/industries` lists industries that differ only in case, such as "Airline" and "airline", separately.
+- `list_page` takes positional arguments in `backend/repos/contacts.py` and keyword-only arguments in `backend/repos/deals.py`.
+
 ## Still to check by hand
 
 These need a person or another computer, and are what's left before the MVP is called done (TS-4):

@@ -7,7 +7,9 @@ import type { StageId } from '@/lib/types'
 import { type Columns, dropDestination } from './pipelineTotals'
 
 export type CardDragData = { type: 'card'; dealId: number; stage: StageId }
-export type ColumnDropData = { type: 'column'; stage: StageId }
+/** A drop on a column outside any card: `beforeId` is the card it lands above, or null for the
+ * bottom (see `columnDropBefore`). */
+export type ColumnDropData = { type: 'column'; stage: StageId; beforeId: number | null }
 
 export function isCardData(data: Record<string | symbol, unknown>): data is CardDragData {
   return data.type === 'card'
@@ -32,10 +34,11 @@ export function useBoardDragDrop(
           if (!target || !isCardData(source.data)) return
           const { columns: current, onMove: move } = latest.current
           const data = target.data
+          const column = data as ColumnDropData
           const over = isCardData(data)
             ? { stage: data.stage, overDealId: data.dealId, edge: extractClosestEdge(data) }
-            : data.type === 'column'
-              ? { stage: data.stage as StageId, overDealId: null, edge: null }
+            : column.type === 'column'
+              ? { stage: column.stage, overDealId: column.beforeId, edge: 'top' as const }
               : null
           if (!over) return
           const edge = over.edge === 'top' || over.edge === 'bottom' ? over.edge : null

@@ -280,7 +280,7 @@ The backend serves JSON under `/api` with FastAPI. Request and response bodies a
 | [API-5] | `DELETE /api/activities/{id}` | Delete |
 | [API-10] | `GET /api/pipeline` | Open deals, plus Won and Lost deals closed in the past 90 days, as cards grouped by stage in position order |
 | [API-11] | `GET /api/dashboard` | Every dashboard figure in one response |
-| [API-12] | `POST /api/data/clear` | Start fresh |
+| [API-12] | `POST /api/data/clear` | Start fresh. Body `{"confirm": true}`, required so that another website can't trigger it: a browser sends a JSON body to another site only if the server agrees, and this one never does. |
 | [API-13] | `POST /api/test/reset` | Test mode only. Loads the sample data, an empty database or the large data set. |
 
 ## Screens

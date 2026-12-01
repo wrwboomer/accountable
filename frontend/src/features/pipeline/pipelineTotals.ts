@@ -91,3 +91,21 @@ export function dropDestination(
   if (currentIndex !== -1 && (current[currentIndex + 1]?.id ?? null) === beforeId) return null
   return { stage: target.stage, beforeId }
 }
+
+/** The card a drop on a column, rather than on a card, lands above: the first card whose middle
+ * is below the pointer, or null for the bottom when there's none. That covers the gaps between
+ * cards and the column's padding. A drop on the column's header (above its cards) lands at the top.
+ * `drawn` holds the cards drawn on the page, in screen coordinates. With the pointer in view, they
+ * include every card near it. */
+export function columnDropBefore(
+  pointerY: number,
+  cardsTop: number,
+  drawn: { id: number; top: number; bottom: number }[],
+  firstCardId: number | null,
+): number | null {
+  if (pointerY < cardsTop) return firstCardId
+  const below = drawn
+    .filter((card) => (card.top + card.bottom) / 2 > pointerY)
+    .sort((a, b) => a.top - b.top)
+  return below[0]?.id ?? null
+}

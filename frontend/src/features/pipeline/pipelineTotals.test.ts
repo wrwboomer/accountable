@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import type { Card, StageId } from '@/lib/types'
-import { applyMove, boardTotals, type Columns, columnTotals, dropDestination } from './pipelineTotals'
+import {
+  applyMove,
+  boardTotals,
+  type Columns,
+  columnDropBefore,
+  columnTotals,
+  dropDestination,
+} from './pipelineTotals'
 
 function card(id: number, stage: StageId, value_usd: number, probability_pct: number, is_late = false): Card {
   return {
@@ -143,5 +150,43 @@ describe('dropDestination', () => {
       stage: 'proposal',
       beforeId: 4,
     })
+  })
+})
+
+describe('columnDropBefore', () => {
+  // Three cards 100 px tall with 8 px gaps; the column's cards start at 200 px.
+  const drawn = [
+    { id: 7, top: 202, bottom: 302 },
+    { id: 8, top: 310, bottom: 410 },
+    { id: 9, top: 418, bottom: 518 },
+  ]
+
+  it('lands in the gap the pointer is in', () => {
+    expect(columnDropBefore(306, 200, drawn, 7)).toBe(8)
+    expect(columnDropBefore(414, 200, drawn, 7)).toBe(9)
+  })
+
+  it('lands by the nearer half of a card when the pointer is beside it, in the padding', () => {
+    expect(columnDropBefore(330, 200, drawn, 7)).toBe(8)
+    expect(columnDropBefore(390, 200, drawn, 7)).toBe(9)
+  })
+
+  it('lands at the top over the header or the padding above the first card', () => {
+    expect(columnDropBefore(120, 200, drawn, 7)).toBe(7)
+    expect(columnDropBefore(201, 200, drawn, 7)).toBe(7)
+  })
+
+  it('uses the first card in the column, even when it is scrolled out of view', () => {
+    expect(columnDropBefore(120, 200, drawn, 3)).toBe(3)
+  })
+
+  it('lands at the bottom below the last card, and in an empty column', () => {
+    expect(columnDropBefore(600, 200, drawn, 7)).toBeNull()
+    expect(columnDropBefore(300, 200, [], null)).toBeNull()
+    expect(columnDropBefore(120, 200, [], null)).toBeNull()
+  })
+
+  it('reads the cards in screen order, whatever order they are drawn in', () => {
+    expect(columnDropBefore(306, 200, [...drawn].reverse(), 7)).toBe(8)
   })
 })

@@ -98,6 +98,15 @@ class DealPatch(BaseModel):
     close_date: date = None
 
 
+class StartFresh(BaseModel):
+    """Start fresh's confirmation, {"confirm": true}. Requiring a JSON body keeps other websites
+    from emptying the app: a page on another site can make the browser send a plain form post
+    without asking, but a browser sends JSON to another site only after the server agrees to it,
+    and this server never does."""
+
+    confirm: Literal[True]
+
+
 class DealMove(BaseModel):
     stage: Stage
     before_deal_id: int | None = None

@@ -14,7 +14,24 @@ export type SavedDeal = {
   saved_expected_close_date: string | null
 }
 
+/** What the form fills in when the stage changes to `toStage`. `current` is the stage and close date
+ * the form shows before the change. Between two open stages the close date doesn't change (BR-2),
+ * so a date the user has just chosen stays. */
 export function fillForStage(
+  saved: SavedDeal | null,
+  toStage: StageId,
+  today: string,
+  usualProbability: (stage: StageId) => number,
+  current?: { stage: StageId; close_date: string },
+): { probability_pct: number; close_date: string } {
+  const filled = automaticValues(saved, toStage, today, usualProbability)
+  if (current && isOpen(current.stage) && isOpen(toStage)) {
+    return { ...filled, close_date: current.close_date }
+  }
+  return filled
+}
+
+function automaticValues(
   saved: SavedDeal | null,
   toStage: StageId,
   today: string,

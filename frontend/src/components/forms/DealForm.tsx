@@ -100,8 +100,9 @@ export function DealForm({ open, onOpenChange, dealId, initial, onSaved }: Props
   const organization = watch('organization')
 
   function changeStage(next: StageId) {
+    const current = { stage: form.getValues('stage'), close_date: form.getValues('close_date') }
     setValue('stage', next)
-    const filled = fillForStage(saved, next, info.today, info.usualProbability)
+    const filled = fillForStage(saved, next, info.today, info.usualProbability, current)
     setValue('probability_pct', String(filled.probability_pct), { shouldValidate: true })
     setValue('close_date', filled.close_date, { shouldValidate: true })
   }

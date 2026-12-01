@@ -183,9 +183,12 @@ export function SearchBox({
   onSearch: (q: string) => void
 }) {
   const [text, setText] = useState(value)
-  useEffect(() => setText(value), [value])
+  // The address holds the search without outer spaces. Keep a space the user has just typed
+  // (they may be partway through a second word), and follow the address when it really changes,
+  // such as on Back or Clear search.
+  useEffect(() => setText((current) => (current.trim() === value ? current : value)), [value])
   useEffect(() => {
-    if (text === value) return
+    if (text.trim() === value) return
     const timer = setTimeout(() => onSearch(text.trim()), 250)
     return () => clearTimeout(timer)
   }, [text, value, onSearch])

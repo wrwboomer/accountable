@@ -8,11 +8,38 @@ import { usd } from '@/lib/format'
 import { isOpen, STAGE_COLORS } from '@/lib/stages'
 import type { Card, StageId } from '@/lib/types'
 import { DealCard } from './DealCard'
-import type { Totals } from './pipelineTotals'
+import { columnDropBefore, type Totals } from './pipelineTotals'
 import { type ColumnDropData, isCardData } from './useBoardDragDrop'
 
 const CARD_ESTIMATE_PX = 112
 const CARD_GAP_PX = 8
+// The drop line is 2 px tall and sits in the middle of the gap between cards, where DealCard
+// draws its own line, so the line doesn't jump when the pointer moves off a card into a gap.
+const LINE_HEIGHT_PX = 2
+const LINE_ABOVE_CARD_PX = CARD_GAP_PX / 2 + LINE_HEIGHT_PX / 2
+const LINE_BELOW_CARD_PX = CARD_GAP_PX / 2 - LINE_HEIGHT_PX / 2
+
+/** The cards drawn in a column, in screen coordinates. */
+function drawnCards(scroll: HTMLElement) {
+  return [...scroll.querySelectorAll<HTMLElement>('[data-deal-id]')].map((element) => {
+    const rect = element.getBoundingClientRect()
+    return { id: Number(element.dataset.dealId), top: rect.top, bottom: rect.bottom }
+  })
+}
+
+/** Where the drop line goes for a drop outside any card, in the card list's coordinates, or null
+ * when the place it marks isn't drawn or the card wouldn't move. */
+function dropLineTop(scroll: HTMLElement, list: HTMLElement, beforeId: number | null, draggedId: number) {
+  if (beforeId === draggedId) return null
+  const listTop = list.getBoundingClientRect().top
+  const drawn = drawnCards(scroll)
+  if (beforeId !== null) {
+    const card = drawn.find((c) => c.id === beforeId)
+    return card ? Math.max(0, card.top - listTop - LINE_ABOVE_CARD_PX) : null
+  }
+  const last = drawn.sort((a, b) => b.bottom - a.bottom)[0]
+  return last ? last.bottom - listTop + LINE_BELOW_CARD_PX : null
+}
 
 type Props = {
   stage: StageId
@@ -25,8 +52,16 @@ type Props = {
 
 /** One stage's column. It draws only the cards in view, so a thousand cards stay quick (SCR-18). */
 export function Column({ stage, label, cards, totals, largestValue, onAdd }: Props) {
+  const sectionRef = useRef<HTMLElement>(null)
   const scrollRef = useRef<HTMLDivElement>(null)
+  const listRef = useRef<HTMLDivElement>(null)
   const [over, setOver] = useState(false)
+  const [lineTop, setLineTop] = useState<number | null>(null)
+  // The drop target reads the latest cards, without registering again each time they change.
+  const firstCardId = useRef<number | null>(null)
+  useEffect(() => {
+    firstCardId.current = cards[0]?.id ?? null
+  })
 
   const virtualizer = useVirtualizer({
     count: cards.length,
@@ -39,20 +74,47 @@ export function Column({ stage, label, cards, totals, largestValue, onAdd }: Pro
     paddingEnd: 12,
   })
 
+  // The whole column, header included, takes a drop (SCR-13). A drop outside any card lands by the
+  // pointer's height: between the cards around it, at the top over the header, or at the bottom.
   useEffect(() => {
-    const element = scrollRef.current
-    if (!element) return
-    const data: ColumnDropData = { type: 'column', stage }
+    const element = sectionRef.current
+    const scroll = scrollRef.current
+    if (!element || !scroll) return
     return combine(
       dropTargetForElements({
         element,
         canDrop: ({ source }) => isCardData(source.data),
-        getData: () => data,
+        getData: ({ input }): ColumnDropData => ({
+          type: 'column',
+          stage,
+          beforeId: columnDropBefore(
+            input.clientY,
+            scroll.getBoundingClientRect().top,
+            drawnCards(scroll),
+            firstCardId.current,
+          ),
+        }),
         onDragEnter: () => setOver(true),
-        onDragLeave: () => setOver(false),
-        onDrop: () => setOver(false),
+        onDrag: ({ self, location, source }) => {
+          // A card under the pointer draws its own line; the column draws one only between cards.
+          const outsideCards = location.current.dropTargets[0]?.element === element
+          const list = listRef.current
+          setLineTop(
+            outsideCards && list && isCardData(source.data)
+              ? dropLineTop(scroll, list, (self.data as ColumnDropData).beforeId, source.data.dealId)
+              : null,
+          )
+        },
+        onDragLeave: () => {
+          setOver(false)
+          setLineTop(null)
+        },
+        onDrop: () => {
+          setOver(false)
+          setLineTop(null)
+        },
       }),
-      autoScrollForElements({ element, canScroll: ({ source }) => isCardData(source.data) }),
+      autoScrollForElements({ element: scroll, canScroll: ({ source }) => isCardData(source.data) }),
     )
   }, [stage])
 
@@ -60,6 +122,7 @@ export function Column({ stage, label, cards, totals, largestValue, onAdd }: Pro
   const swatch = STAGE_COLORS[stage]
   return (
     <section
+      ref={sectionRef}
       aria-label={label}
       data-stage={stage}
       className="flex min-h-0 min-w-0 flex-col rounded-panel bg-panel"
@@ -114,7 +177,15 @@ export function Column({ stage, label, cards, totals, largestValue, onAdd }: Pro
         {cards.length === 0 ? (
           <p className="py-6 text-center text-[13px] text-muted">No deals</p>
         ) : (
-          <div className="relative w-full" style={{ height: virtualizer.getTotalSize() }}>
+          <div ref={listRef} className="relative w-full" style={{ height: virtualizer.getTotalSize() }}>
+            {lineTop !== null && (
+              <div
+                aria-hidden
+                data-testid="drop-line"
+                className="pointer-events-none absolute right-0 left-0 z-10 h-0.5 rounded-full bg-cerulean"
+                style={{ top: lineTop }}
+              />
+            )}
             {virtualizer.getVirtualItems().map((item) => (
               <div
                 key={item.key}

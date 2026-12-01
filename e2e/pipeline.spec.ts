@@ -160,6 +160,56 @@ test('a card reordered within its column stays there after a refresh', async ({ 
   expect(await columnNames(page, 'proposal')).toEqual(reordered)
 })
 
+test('a card dropped in the gap between two cards lands between them', async ({ page }) => {
+  await page.goto('/pipeline')
+  // The first card in Qualified, which is in view without scrolling.
+  const mover = card(page, 'Slot portfolio valuation')
+  await expect(mover).toBeVisible()
+  const from = (await mover.boundingBox())!
+  // The first gap in the column, well away from its bottom edge, where the column would scroll.
+  const above = (await card(page, 'MRO hangar capacity study').boundingBox())!
+  const below = (await card(page, 'Maintenance reserve analysis').boundingBox())!
+  const gapTop = above.y + above.height
+  expect(below.y - gapTop).toBeGreaterThan(4)
+
+  const saved = moveSaved(page)
+  await page.mouse.move(from.x + 40, from.y + 20)
+  await page.mouse.down()
+  await page.mouse.move(from.x + 40, from.y + 40, { steps: 5 })
+  await page.mouse.move(above.x + 40, (gapTop + below.y) / 2, { steps: 10 })
+  // A browser keeps sending drag events while the pointer rests; Playwright sends one per move,
+  // so a 1-pixel move lets the board catch up with where the pointer is.
+  await page.mouse.move(above.x + 41, (gapTop + below.y) / 2)
+  // The line shows where the card will land, even with the pointer between cards.
+  await expect.soft(column(page, 'proposal').getByTestId('drop-line')).toBeVisible()
+  await page.mouse.up()
+  await saved
+
+  const order = [
+    'MRO hangar capacity study',
+    'Slot portfolio valuation',
+    'Maintenance reserve analysis',
+    'ATR 72 replacement mission analysis',
+    'Sale-leaseback due diligence',
+    'A321neo fleet plan',
+  ]
+  expect(await columnNames(page, 'proposal')).toEqual(order)
+  await page.reload()
+  await expect(mover).toBeVisible()
+  expect(await columnNames(page, 'proposal')).toEqual(order)
+})
+
+test('a card dropped on a column header lands at the top of that column', async ({ page }) => {
+  await page.goto('/pipeline')
+  const saved = page.waitForResponse((r) => r.url().includes('/move') && r.ok(), { timeout: 5_000 })
+  await card(page, 'Cargo network expansion study').dragTo(
+    column(page, 'proposal').getByRole('heading', { name: 'Proposal' }),
+  )
+  await saved
+  expect((await columnNames(page, 'proposal'))[0]).toBe('Cargo network expansion study')
+  await expect(card(page, 'Cargo network expansion study')).toContainText('50%')
+})
+
 test('a deal added in a column starts at that stage, at the top', async ({ page }) => {
   await page.goto('/pipeline')
   await page.getByRole('button', { name: 'Add deal', exact: true }).click()

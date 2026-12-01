@@ -18,7 +18,8 @@ export function SettingsMenu() {
   async function startFresh() {
     setBusy(true)
     try {
-      await api.post('/api/data/clear')
+      // The backend needs this confirmation, so another website can't trigger Start fresh.
+      await api.post('/api/data/clear', { confirm: true })
       await refresh()
       setConfirming(false)
       navigate('/')
