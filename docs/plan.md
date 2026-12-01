@@ -44,7 +44,7 @@ The npm scripts:
 | `tables.py` | SQLAlchemy Core tables, check constraints and indexes from the spec's Data model |
 | `db.py` | Creates the engine, turns on foreign keys, WAL mode and a busy timeout on every connection, and on startup creates the tables and loads the sample data only if `app_meta` doesn't exist yet |
 | `rules.py` | The six stages, their order, usual probabilities, and which are open or closed: the backend's single source for stage facts. Also pure functions with no database access: the effects of a stage change (probability, close date, saved date, contact status, whether to record a change), the defaults for a new deal, and the late and follow-up tests |
-| `schemas.py` | Pydantic request and response models |
+| `schemas.py` | Pydantic request models. Responses are plain dictionaries built in the repos, and `frontend/src/lib/types.ts` describes them. |
 | `repos/organizations.py`, `repos/contacts.py`, `repos/deals.py`, `repos/activities.py` | Reads and writes for each record type, including search, sort, paging, filters, delete checks and deletes, each write in one transaction. `repos/deals.py` also holds the "reached a stage" query, which the Deals `reached` filter and the dashboard funnel share, so the two always agree. |
 | `repos/timeline.py` | The deal, contact and organization timelines and the dashboard's recent activity, with cursor paging |
 | `repos/pipeline.py` | Board cards by stage in position order, and card moves with position renumbering |
@@ -66,7 +66,7 @@ The npm scripts:
 | `src/main.tsx`, `src/App.tsx` | Start-up, React Router routes, TanStack Query provider, toasts |
 | `src/index.css` | Tailwind, the brand tokens from the spec's Colors, Type and Shape tables, and the `@fontsource` imports |
 | `src/lib/api.ts` | Fetch wrapper: JSON, field errors, 404 and 409 |
-| `src/lib/types.ts` | TypeScript types for the API's requests and responses, written by hand to match `backend/schemas.py` |
+| `src/lib/types.ts` | TypeScript types for the API's requests and responses, written by hand to match the API |
 | `src/lib/queries.ts` | Query keys and hooks, and which queries each change refreshes. `/api/meta` is loaded once at start-up. |
 | `src/lib/format.ts` | Money (`$125,000`, `$1.2M`), percentages, dates (`Dec 4, 2026`, `November 30, 2026`), relative times, follow-up due labels |
 | `src/lib/stages.ts` | Stage and status colors: the one place for Decision 1. Their names, order and usual probabilities come from `/api/meta`, so the backend stays the only source for those. |

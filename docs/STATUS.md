@@ -13,9 +13,11 @@
 
 - Build Phase 2: database, sample data, the seed command and Start fresh. The first start creates `data/accountable.db` with the sample data, which matches the spec's examples and the chosen mockup's figures (revenue won $1,080,000 from 10 deals; open pipeline $2,660,000; expected revenue $1,162,250). `npm run seed` asks first; `POST /api/data/clear` is Start fresh; `POST /api/test/reset` loads the sample, empty or large data set in test mode. The end-to-end tests reset their database before each test.
 
+- Build Phase 3: business rules and the record API. `backend/rules.py` holds the stage rules as pure functions, tested case by case. Organizations, contacts, deals and activities can be created, read, updated and deleted through the API, with delete checks, field errors in the spec's shape, unique organization names, the main-contact rules, status changes, and board moves (`POST /api/deals/{id}/move`).
+
 ## Next
 
-- Build Phase 3: business rules and the record API.
+- Build Phase 4: lists, timelines, pipeline and dashboard API.
 
 ## Running it
 

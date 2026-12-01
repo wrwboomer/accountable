@@ -1,0 +1,111 @@
+"""Reads and writes for contacts, including their status changes."""
+
+import sqlalchemy as sa
+
+from backend import config, rules
+from backend.tables import activities, changes, contacts, deals, organizations
+
+
+def get(conn: sa.Connection, contact_id: int) -> dict | None:
+    row = conn.execute(sa.select(contacts).where(contacts.c.id == contact_id)).mappings().first()
+    return dict(row) if row else None
+
+
+def create(conn: sa.Connection, values: dict) -> int:
+    now = config.now()
+    result = conn.execute(contacts.insert().values(**values, created_at=now, updated_at=now))
+    return result.inserted_primary_key[0]
+
+
+def record_status_change(
+    conn: sa.Connection, contact_id: int, from_status: str, to_status: str
+) -> None:
+    conn.execute(
+        changes.insert().values(
+            kind="status",
+            contact_id=contact_id,
+            from_value=from_status,
+            to_value=to_status,
+            changed_at=config.now(),
+        )
+    )
+
+
+def update(conn: sa.Connection, contact_id: int, values: dict) -> None:
+    """Applies the main-contact rule (Decision 5) and records any status change."""
+    current = get(conn, contact_id)
+    if "organization_id" in values and values["organization_id"] != current["organization_id"]:
+        # A main contact must work at the deal's organization, so leaving it ends that role.
+        conn.execute(deals.update().where(deals.c.contact_id == contact_id).values(contact_id=None))
+    if "status" in values and values["status"] != current["status"]:
+        record_status_change(conn, contact_id, current["status"], values["status"])
+    conn.execute(
+        contacts.update()
+        .where(contacts.c.id == contact_id)
+        .values(**values, updated_at=config.now())
+    )
+
+
+def make_customer(conn: sa.Connection, contact_id: int | None) -> dict | None:
+    """On a win, a main contact who isn't a customer becomes one. Returns who changed, if anyone."""
+    if contact_id is None:
+        return None
+    contact = get(conn, contact_id)
+    if contact["status"] == "customer":
+        return None
+    update(conn, contact_id, {"status": "customer"})
+    return {"id": contact_id, "name": contact["name"], "from_status": contact["status"]}
+
+
+def detail(conn: sa.Connection, contact_id: int) -> dict | None:
+    """The contact with their organization and the deals where they're the main contact."""
+    contact = get(conn, contact_id)
+    if contact is None:
+        return None
+    org = None
+    if contact["organization_id"] is not None:
+        row = (
+            conn.execute(
+                sa.select(
+                    organizations.c.id,
+                    organizations.c.name,
+                    organizations.c.industry,
+                    organizations.c.website,
+                ).where(organizations.c.id == contact["organization_id"])
+            )
+            .mappings()
+            .first()
+        )
+        org = dict(row)
+    today = config.today()
+    main_contact_deals = [
+        {**row, "is_late": rules.is_late(row["stage"], row["close_date"], today)}
+        for row in conn.execute(
+            sa.select(
+                deals.c.id, deals.c.name, deals.c.stage, deals.c.value_usd, deals.c.close_date
+            ).where(deals.c.contact_id == contact_id)
+        ).mappings()
+    ]
+    main_contact_deals.sort(key=lambda d: (rules.STAGE_ORDER[d["stage"]], d["close_date"], d["id"]))
+    return {**contact, "organization": org, "deals": main_contact_deals}
+
+
+def delete_check(conn: sa.Connection, contact_id: int) -> dict:
+    deal_count = conn.execute(
+        sa.select(sa.func.count()).where(deals.c.contact_id == contact_id)
+    ).scalar_one()
+    activity_count = conn.execute(
+        sa.select(sa.func.count()).where(activities.c.contact_id == contact_id)
+    ).scalar_one()
+    return {"deal_count": deal_count, "activity_count": activity_count}
+
+
+def delete(conn: sa.Connection, contact_id: int) -> None:
+    conn.execute(contacts.delete().where(contacts.c.id == contact_id))
+
+
+def works_at(conn: sa.Connection, contact_id: int, org_id: int) -> bool:
+    row = conn.execute(
+        sa.select(contacts.c.organization_id).where(contacts.c.id == contact_id)
+    ).first()
+    return row is not None and row.organization_id == org_id
