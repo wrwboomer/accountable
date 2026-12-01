@@ -54,7 +54,7 @@ export function useMeta() {
   })
 }
 
-export type ListParams = { q?: string; sort?: string; dir?: string; page?: number }
+export type ListParams = { q?: string; sort?: string; dir?: string; page?: number; page_size?: number }
 
 export function useOrganizations(params: ListParams, enabled = true) {
   return useQuery({

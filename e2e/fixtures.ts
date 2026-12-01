@@ -26,12 +26,15 @@ export const test = base.extend<Options & Fixtures>({
     await use(page)
   },
 
-  // Fails any test that logs an error in the browser console.
+  // Fails any test that logs an error in the browser console. Chrome also logs a line for every
+  // 4xx response; the app expects and handles 404, 409 and 422 (a missing record, a blocked
+  // delete, a field error), so only those network lines are let through.
   consoleErrors: [
     async ({ page }, use) => {
       const errors: string[] = []
+      const handled = /^Failed to load resource: the server responded with a status of (404|409|422)\b/
       page.on('console', (message) => {
-        if (message.type() === 'error') errors.push(message.text())
+        if (message.type() === 'error' && !handled.test(message.text())) errors.push(message.text())
       })
       page.on('pageerror', (error) => errors.push(error.message))
       await use(errors)

@@ -99,7 +99,7 @@ export function ContactForm({ open, onOpenChange, contactId, initial, onSaved }:
       {editing && !contact ? (
         <Placeholder className="h-80" />
       ) : (
-        <form onSubmit={handleSubmit(save)} noValidate className="grid grid-cols-2 gap-4">
+        <form onSubmit={handleSubmit(save)} noValidate className="grid grid-cols-2 gap-x-4 gap-y-1">
           <Field label="Name" htmlFor="contact-name" required error={errors.name?.message} className="col-span-2">
             <Input id="contact-name" autoFocus aria-invalid={Boolean(errors.name)} {...register('name')} />
           </Field>

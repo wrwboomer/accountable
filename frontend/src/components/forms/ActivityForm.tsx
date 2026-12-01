@@ -95,7 +95,7 @@ export function ActivityForm({ open, onOpenChange, record, activity }: Props) {
   const followUp = watch('follow_up_date')
   return (
     <Dialog open={open} onOpenChange={onOpenChange} title={editing ? 'Edit activity' : 'Log activity'}>
-      <form onSubmit={handleSubmit(save)} noValidate className="grid grid-cols-2 gap-4">
+      <form onSubmit={handleSubmit(save)} noValidate className="grid grid-cols-2 gap-x-4 gap-y-1">
         <Field label="Type" htmlFor="activity-type" required>
           <Controller
             control={control}

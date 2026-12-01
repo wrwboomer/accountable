@@ -19,9 +19,11 @@
 
 - Build Phase 5: frontend foundation. The drag-and-drop trial passed first: with over 1,000 cards in a column, a card dropped deep in a virtualized column lands exactly where it was dropped, within a column and across columns, so the fallback in the plan isn't needed. Then the brand tokens, the app shell (top bar, Settings with Start fresh, loading and not-found states), the shared parts (table, pagination, filter chips, empty states, chips, delete dialogs, timeline) and the four forms with their pickers. The large data set now puts its first 1,000 deals in New, so the board tests have a column of over 1,000 cards.
 
+- Build Phase 6: tables and record pages. Organizations, Contacts and Deals tables with search, sort, paging and their filters, all kept in the address; the organization, contact and deal pages with figures, linked records, the stage track and timelines; logging, editing and deleting activities and marking follow-ups done; the delete dialogs, including moving or deleting an organization's last deals; and the empty states. Two findings along the way: Vite 8 allows one dev server per project, so the end-to-end tests start theirs with `--bypass-lock` to run while the app is open; and form messages now have reserved space, because a message appearing on blur moved the fields below it and made the next click miss.
+
 ## Next
 
-- Build Phase 6: tables and record pages.
+- Build Phase 7: pipeline board.
 
 ## Running it
 

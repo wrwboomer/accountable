@@ -37,7 +37,8 @@ export default defineConfig({
       },
     },
     {
-      command: 'node ../node_modules/vite/bin/vite.js --clearScreen false --logLevel warn',
+      // --bypass-lock lets the tests' server run while the app's own dev server is open.
+      command: 'node ../node_modules/vite/bin/vite.js --clearScreen false --logLevel warn --bypass-lock',
       cwd: '../frontend',
       url: `http://localhost:${WEB_PORT}`,
       reuseExistingServer: false,

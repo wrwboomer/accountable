@@ -3,7 +3,14 @@ import { RouterProvider } from 'react-router/dom'
 import { Toaster } from 'sonner'
 import { TopBar } from '@/components/layout/TopBar'
 import { TooltipProvider } from '@/components/ui/menu'
+import { ContactPage } from '@/pages/ContactPage'
+import { ContactsPage } from '@/pages/ContactsPage'
+import { DealPage } from '@/pages/DealPage'
+import { DealsPage } from '@/pages/DealsPage'
+import { OrganizationPage } from '@/pages/OrganizationPage'
+import { OrganizationsPage } from '@/pages/OrganizationsPage'
 import { PipelinePage } from '@/pages/PipelinePage'
+import { NotFound } from '@/components/layout/NotFound'
 
 function Layout() {
   return (
@@ -24,7 +31,14 @@ const router = createBrowserRouter([
     element: <Layout />,
     children: [
       { path: '/', element: <p>Dashboard</p> },
+      { path: '/organizations', element: <OrganizationsPage /> },
+      { path: '/organizations/:id', element: <OrganizationPage /> },
+      { path: '/contacts', element: <ContactsPage /> },
+      { path: '/contacts/:id', element: <ContactPage /> },
+      { path: '/deals', element: <DealsPage /> },
+      { path: '/deals/:id', element: <DealPage /> },
       { path: '/pipeline', element: <PipelinePage /> },
+      { path: '*', element: <NotFound message="This page doesn't exist." backTo="/" backLabel="Back to the dashboard" /> },
     ],
   },
 ])

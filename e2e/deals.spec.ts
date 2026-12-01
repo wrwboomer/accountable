@@ -1,0 +1,100 @@
+import { expect, test } from './fixtures'
+import { alert, choose, dialog, expectToast, pick, row } from './helpers'
+
+test('add, search, sort, edit and delete deals', async ({ page }) => {
+  await page.goto('/deals')
+  await page.getByRole('button', { name: 'Add deal' }).click()
+  await dialog(page).getByLabel('Name').fill('Turboprop fleet review')
+  await pick(page, 'Organization', 'Bramblewood Air')
+  await pick(page, 'Main contact', 'Dana Whitfield')
+  await choose(page, 'Stage', 'Proposal')
+  await expect(dialog(page).getByLabel(/Probability/)).toHaveValue('50')
+  await expect(dialog(page).getByText('Usual for Proposal: 50%')).toBeVisible()
+  await dialog(page).getByLabel(/Value/).fill('240000')
+  await dialog(page).getByRole('button', { name: 'Add deal' }).click()
+  await expectToast(page, 'Deal added.')
+
+  await page.getByPlaceholder('Search deals').fill('turboprop')
+  const added = row(page, 'Turboprop fleet review')
+  await expect(added).toContainText('Bramblewood Air')
+  await expect(added).toContainText('Dana Whitfield')
+  await expect(added).toContainText('$240,000')
+  await expect(added).toContainText('$120,000')
+  await expect(added).toContainText('Dec 30, 2026')
+  await page.reload()
+  await expect(added).toBeVisible()
+
+  await added.getByRole('button', { name: 'Edit Turboprop fleet review' }).click()
+  await dialog(page).getByLabel(/Probability/).fill('60')
+  await dialog(page).getByRole('button', { name: 'Save changes' }).click()
+  await expectToast(page, 'Deal saved.')
+  await expect(added).toContainText('$144,000')
+
+  await added.getByRole('button', { name: 'Delete Turboprop fleet review' }).click()
+  await expect(alert(page)).toContainText("Delete Turboprop fleet review?This can't be undone.")
+  await alert(page).getByRole('button', { name: 'Delete deal' }).click()
+  await expectToast(page, 'Deal deleted')
+  await expect(page.getByText('No deals match "turboprop".')).toBeVisible()
+
+  await page.getByRole('button', { name: 'Clear search' }).click()
+  await page.getByRole('button', { name: 'Value (USD)' }).click()
+  await page.getByRole('button', { name: 'Value (USD)' }).click()
+  await expect(page.getByRole('row').nth(1)).toContainText('A320neo portfolio valuation')
+  await page.getByRole('button', { name: 'Stage' }).first().click()
+  await page.keyboard.press('Escape')
+})
+
+test('the main contact picker lists only the organization’s contacts', async ({ page }) => {
+  await page.goto('/deals')
+  await page.getByRole('button', { name: 'Add deal' }).click()
+  const contact = dialog(page).getByRole('button', { name: /^Main contact:/ })
+  await expect(contact).toBeDisabled()
+  await expect(contact).toHaveText('Choose an organization first')
+  await pick(page, 'Organization', 'Meridian Cargo Lines')
+  await contact.click()
+  const options = page.getByRole('option')
+  await expect(options).toHaveText(['No main contact', 'Nadia Petrov', 'Samuel Adeyemi', 'Victor Albrecht'])
+  await page.getByRole('option', { name: 'Nadia Petrov' }).click()
+  await pick(page, 'Organization', 'Skylark Express')
+  await expect(contact).toHaveText('No main contact')
+})
+
+test('late deals stand out', async ({ page }) => {
+  await page.goto('/deals?q=A320neo')
+  const late = row(page, 'A320neo portfolio valuation')
+  await expect(late.getByText('Late')).toBeVisible()
+  await expect(late.getByText('Nov 2, 2026')).toHaveClass(/text-raspberry-strong/)
+})
+
+test('the Stage menu and Close date range filter the table, with chips kept after a refresh', async ({ page }) => {
+  await page.goto('/deals')
+  await page.getByRole('button', { name: 'Stage' }).first().click()
+  await page.getByRole('menuitemcheckbox', { name: 'Won' }).click()
+  await page.getByRole('menuitemcheckbox', { name: 'Lost' }).click()
+  await page.keyboard.press('Escape')
+  await expect(page.getByText('Stage: Won, Lost')).toBeVisible()
+  await expect(page.getByTestId('table-summary')).toHaveText('1–16 of 16 deals matching these filters')
+
+  await page.goto('/deals?stage=won&close_from=2026-10-01&close_to=2026-10-31')
+  await expect(page.getByText('Close date: Oct 1 to Oct 31, 2026')).toBeVisible()
+  await expect(page.getByTestId('table-summary')).toHaveText('1–2 of 2 deals matching these filters')
+  await page.reload()
+  await expect(page.getByText('Stage: Won')).toBeVisible()
+
+  await page.getByRole('button', { name: 'Remove filter Stage: Won' }).click()
+  await expect(page.getByTestId('table-summary')).toHaveText('1–2 of 2 deals matching these filters')
+  await page.getByRole('button', { name: 'Clear filters' }).click()
+  await expect(page.getByTestId('table-summary')).toHaveText('1–25 of 35')
+  await expect(page).toHaveURL(/\/deals$/)
+
+  await page.goto('/deals?stage=won&close_from=2030-01-01')
+  await expect(page.getByText('No deals match these filters.')).toBeVisible()
+})
+
+test('the deal page shows the stage track and figures', async ({ page }) => {
+  await page.goto('/deals/16')
+  await expect(page.getByRole('heading', { name: 'Fleet planning study' })).toBeVisible()
+  await expect(page.getByRole('list', { name: 'Stage' }).locator('[aria-current="step"]')).toHaveText('Negotiation')
+  await expect(page.getByText('Expected revenue$120,000')).toBeVisible()
+  await expect(page.getByText('Expected closeDec 14, 2026')).toBeVisible()
+})

@@ -137,7 +137,7 @@ export function DealForm({ open, onOpenChange, dealId, initial, onSaved }: Props
       {(editing && !existing.data) || !info.ready ? (
         <Placeholder className="h-96" />
       ) : (
-        <form onSubmit={handleSubmit(save)} noValidate className="grid grid-cols-2 gap-4">
+        <form onSubmit={handleSubmit(save)} noValidate className="grid grid-cols-2 gap-x-4 gap-y-1">
           <Field label="Name" htmlFor="deal-name" required error={errors.name?.message} className="col-span-2">
             <Input id="deal-name" autoFocus aria-invalid={Boolean(errors.name)} {...register('name')} />
           </Field>

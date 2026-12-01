@@ -76,7 +76,7 @@ export function OrganizationForm({ open, onOpenChange, organizationId, onSaved }
       {editing && !existing.data ? (
         <Placeholder className="h-64" />
       ) : (
-        <form onSubmit={handleSubmit(save)} noValidate className="space-y-4">
+        <form onSubmit={handleSubmit(save)} noValidate className="space-y-1">
           <Field label="Name" htmlFor="org-name" required error={errors.name?.message}>
             <Input id="org-name" autoFocus aria-invalid={Boolean(errors.name)} {...register('name')} />
           </Field>

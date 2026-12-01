@@ -21,7 +21,9 @@ export function Field({
   className?: string
 }) {
   return (
-    <div className={`flex flex-col gap-1.5 ${className}`}>
+    // The message line has its own reserved space, so a message appearing never moves the fields
+    // below it (which would make a click land somewhere else).
+    <div className={`relative flex flex-col gap-1.5 pb-[22px] ${className}`}>
       <Label htmlFor={htmlFor}>
         {label}
         {required && (
@@ -34,11 +36,11 @@ export function Field({
       </Label>
       {children}
       {error ? (
-        <p id={`${htmlFor}-error`} role="alert" className="text-[12.5px] text-raspberry-strong">
+        <p id={`${htmlFor}-error`} role="alert" className="absolute right-0 bottom-0.5 left-0 truncate text-[12.5px] text-raspberry-strong">
           {error}
         </p>
       ) : (
-        hint && <p className="text-[12.5px] text-muted">{hint}</p>
+        hint && <p className="absolute right-0 bottom-0.5 left-0 truncate text-[12.5px] text-muted">{hint}</p>
       )}
     </div>
   )
@@ -55,7 +57,7 @@ export function FormButtons({
   saveLabel: string
 }) {
   return (
-    <div className="mt-6 flex justify-end gap-2">
+    <div className="mt-3 flex justify-end gap-2">
       <button
         type="button"
         onClick={onCancel}
