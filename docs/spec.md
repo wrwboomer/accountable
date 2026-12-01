@@ -572,7 +572,7 @@ The targets assume the large data set on a typical laptop.
 
 **[TS-2] Frontend unit tests (Vitest):** money, percentage and date formats; follow-up due labels; the deal form filling in probability and close date when the stage changes; board and column totals after a move; delete dialog wording from the counts; the Deals table address built from each dashboard click; filter chip wording.
 
-**[TS-3] End-to-end tests (Playwright Test, installed Google Chrome):** they start their own servers and reset the test database before each test file. Any error in the browser console fails the test.
+**[TS-3] End-to-end tests (Playwright Test, installed Google Chrome):** they start their own servers and reset the test database before each test. Any error in the browser console fails the test.
 
 1. The app opens on the dashboard, and every section shows sample data.
 2. Organizations, contacts and deals: add, search, sort, page, edit and delete from each table, with every change still there after a refresh. The delete dialogs, including an organization with deals, with a deal moved and another deleted from the dialog.

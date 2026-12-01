@@ -85,7 +85,7 @@ The npm scripts:
 | File | What it holds |
 |---|---|
 | `playwright.config.ts` | Installed Google Chrome (`channel: 'chrome'`), one worker, and two web servers: the backend on port 8001 and the frontend on port 5174, with `ACCOUNTABLE_DB_PATH` pointing at a file in the system temp folder, `ACCOUNTABLE_TODAY=2026-11-30` and `ACCOUNTABLE_TEST_MODE=1` |
-| `fixtures.ts` | Resets the test database through `/api/test/reset` before each test file, sets the browser clock to the same fixed date, and fails any test that logs a browser console error |
+| `fixtures.ts` | Resets the test database through `/api/test/reset` before each test, with the sample data unless a test asks for the empty or large data set, sets the browser clock to the same fixed date, and fails any test that logs a browser console error |
 | `*.spec.ts` | The end-to-end tests listed under Proof |
 
 ### Docs

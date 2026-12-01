@@ -11,13 +11,16 @@
 
 - Build Phase 1: project skeleton and the three commands. `npm run dev` checks Node and uv, installs packages when needed, refuses a busy port, starts both servers, prints the address and opens the browser, and Ctrl+C stops both. `npm test` runs the frontend type check and Vitest, pytest, and Playwright in the installed Chrome. The backend's test client uses `httpx2`, the successor to HTTPX that Starlette now asks for.
 
+- Build Phase 2: database, sample data, the seed command and Start fresh. The first start creates `data/accountable.db` with the sample data, which matches the spec's examples and the chosen mockup's figures (revenue won $1,080,000 from 10 deals; open pipeline $2,660,000; expected revenue $1,162,250). `npm run seed` asks first; `POST /api/data/clear` is Start fresh; `POST /api/test/reset` loads the sample, empty or large data set in test mode. The end-to-end tests reset their database before each test.
+
 ## Next
 
-- Build Phase 2: database, sample data, the seed command and Start fresh.
+- Build Phase 3: business rules and the record API.
 
 ## Running it
 
 Node.js 24 or later and uv must be installed. From the repo root:
 
 - `npm run dev` starts Accountable at http://localhost:5173. So far it shows only a placeholder page with today's date.
+- `npm run seed` replaces all data with the sample data, after asking. `npm run seed -- --yes` skips the question.
 - `npm test` runs every test.

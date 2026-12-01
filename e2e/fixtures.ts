@@ -1,13 +1,23 @@
 import { test as base, expect } from '@playwright/test'
 import { TODAY } from './playwright.config'
 
+type Options = {
+  // Which data the test starts with. Most tests use the sample data.
+  dataset: 'sample' | 'empty' | 'large'
+}
+
 type Fixtures = {
   consoleErrors: string[]
 }
 
-export const test = base.extend<Fixtures>({
-  // Sets the browser clock to the same "today" as the backend, keeping the real time of day.
-  page: async ({ page }, use) => {
+export const test = base.extend<Options & Fixtures>({
+  dataset: ['sample', { option: true }],
+
+  // Resets the test database before each test, then sets the browser clock to the backend's
+  // "today", keeping the real time of day.
+  page: async ({ page, dataset }, use) => {
+    const response = await page.request.post('/api/test/reset', { data: { dataset } })
+    expect(response.status(), 'test database reset').toBe(204)
     const real = new Date()
     const [year, month, day] = TODAY.split('-').map(Number)
     await page.clock.setSystemTime(
