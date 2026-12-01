@@ -1,91 +1,55 @@
 // The sales funnel's shape (SCR-24), worked out apart from the drawing so it can be tested.
-// Read left to right: each stage is a block as tall as the value that reached it, centered on one
-// line, joined to the next stage by a curve that narrows to the next block.
+// Read top to bottom: each stage is a centered band as wide as the value that reached it. The
+// band's solid middle is the value that moved on to the next stage, so it sits right above the next
+// band; its light ends are the value that went no further, still open there or lost there.
 import type { StageId } from '@/lib/types'
 
-export type FunnelStage = { stage: StageId; value_usd: number; count: number }
+export type FunnelPart = { value_usd: number; count: number }
 
-export type FunnelBlock = FunnelStage & {
-  /** The stage's slot: its block, then the curve to the next stage. */
-  slotX: number
-  slotWidth: number
-  /** The solid block. */
-  x: number
-  width: number
-  height: number
+/** One stage as the dashboard sends it: what reached it, and of the deals that went no further,
+ * those still open and those lost. */
+export type FunnelStage = FunnelPart & { stage: StageId; open_here: FunnelPart; lost_here: FunnelPart }
+
+export type FunnelRow = FunnelStage & {
+  /** The band's width, as a percentage of the first stage's band. */
+  widthPct: number
+  /** The solid middle, as a percentage of the band's own width; the light ends share the rest. */
+  movedOnWidthPct: number
   /** Share of the first stage's value that reached this stage, as a whole percentage. */
   shareOfFirstPct: number
   /** Share of this stage's value that moved on to the next stage; null for the last stage. */
   movedOnPct: number | null
-}
-
-export type FunnelSizes = {
-  width: number
-  height: number
-  /** Room above the blocks for the stage names, px. */
-  top: number
-  /** Room below the blocks for the values and shares, px. */
-  bottom: number
-  /** Keeps a small stage visible, px (SCR-24). */
-  minBlockHeight: number
-  /** The share of each slot taken by the block; the rest is the curve, as in the mockup. */
-  blockShare: number
+  /** The deals that moved on to the next stage; null for the last stage. */
+  movedOn: FunnelPart | null
 }
 
 export function sharePct(part: number, whole: number): number {
   return whole > 0 ? Math.round((100 * part) / whole) : 0
 }
 
-export function funnelLayout(stages: FunnelStage[], sizes: FunnelSizes) {
-  const slotWidth = sizes.width / stages.length
-  const tallest = Math.max(0, sizes.height - sizes.top - sizes.bottom)
+export function funnelRows(stages: FunnelStage[]): FunnelRow[] {
   const first = stages[0]?.value_usd ?? 0
-  const blocks: FunnelBlock[] = stages.map((stage, i) => {
+  return stages.map((stage, i) => {
     const next = stages[i + 1]
+    const stopped = stage.open_here.value_usd + stage.lost_here.value_usd
     return {
       ...stage,
-      slotX: i * slotWidth,
-      slotWidth,
-      x: i * slotWidth,
-      width: slotWidth * sizes.blockShare,
-      height: Math.max(sizes.minBlockHeight, first > 0 ? (tallest * stage.value_usd) / first : 0),
+      widthPct: first > 0 ? (100 * stage.value_usd) / first : 0,
+      movedOnWidthPct: stage.value_usd > 0 ? 100 - (100 * stopped) / stage.value_usd : 0,
       shareOfFirstPct: sharePct(stage.value_usd, first),
       movedOnPct: next ? sharePct(next.value_usd, stage.value_usd) : null,
+      movedOn: next ? { value_usd: next.value_usd, count: next.count } : null,
     }
   })
-  return { blocks, centerY: sizes.top + tallest / 2 }
 }
 
-/** A block with rounded outer corners: left on the first stage, right on the last. */
-export function blockPath(x: number, y: number, w: number, h: number, roundLeft: number, roundRight: number) {
-  const l = roundLeft
-  const r = roundRight
-  return [
-    `M${x + l},${y}`,
-    `H${x + w - r}`,
-    `Q${x + w},${y} ${x + w},${y + r}`,
-    `V${y + h - r}`,
-    `Q${x + w},${y + h} ${x + w - r},${y + h}`,
-    `H${x + l}`,
-    `Q${x},${y + h} ${x},${y + h - l}`,
-    `V${y + l}`,
-    `Q${x},${y} ${x + l},${y}`,
-    'Z',
-  ].join(' ')
-}
-
-/** The curve from the right edge of one block to the left edge of the next, both centered on `cy`. */
-export function flowPath(fromX: number, fromHeight: number, toX: number, toHeight: number, cy: number) {
-  const mid = (fromX + toX) / 2
-  const fromTop = cy - fromHeight / 2
-  const toTop = cy - toHeight / 2
-  const fromBottom = cy + fromHeight / 2
-  const toBottom = cy + toHeight / 2
-  return [
-    `M${fromX},${fromTop}`,
-    `C${mid},${fromTop} ${mid},${toTop} ${toX},${toTop}`,
-    `V${toBottom}`,
-    `C${mid},${toBottom} ${mid},${fromBottom} ${fromX},${fromBottom}`,
-    'Z',
-  ].join(' ')
+/** Where the value that entered the funnel ended up: won, still open, or lost. */
+export function funnelOutcome(stages: FunnelStage[]) {
+  const sum = (part: 'open_here' | 'lost_here') => stages.reduce((total, s) => total + s[part].value_usd, 0)
+  return {
+    entered: stages[0]?.value_usd ?? 0,
+    won: stages[stages.length - 1]?.value_usd ?? 0,
+    open: sum('open_here'),
+    lost: sum('lost_here'),
+  }
 }

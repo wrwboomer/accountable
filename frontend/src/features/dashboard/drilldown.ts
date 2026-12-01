@@ -6,14 +6,21 @@ import type { MonthFigures, StageId } from '@/lib/types'
 /** The dashboard's "past 12 months": the first day of the month 11 months ago to the end of this month. */
 export type Window = { start: string; end: string }
 
-type Filters = { stage?: StageId[]; close_from?: string; close_to?: string; reached?: StageId }
+type Filters = {
+  stage?: StageId[]
+  close_from?: string
+  close_to?: string
+  reached?: StageId
+  stopped_at?: StageId
+}
 
-function dealsAddress({ stage = [], close_from, close_to, reached }: Filters): string {
+function dealsAddress({ stage = [], close_from, close_to, reached, stopped_at }: Filters): string {
   const params = new URLSearchParams()
   for (const s of stage) params.append('stage', s)
   if (close_from) params.set('close_from', close_from)
   if (close_to) params.set('close_to', close_to)
   if (reached) params.set('reached', reached)
+  if (stopped_at) params.set('stopped_at', stopped_at)
   return `/deals?${params}`
 }
 
@@ -32,4 +39,8 @@ export const drilldown = {
   stage: (stage: StageId) => dealsAddress({ stage: [stage] }),
   /** Deals that reached a stage, among deals open now or closed in the past 12 months. */
   reached: (stage: StageId) => dealsAddress({ reached: stage }),
+  /** Deals that reached a stage, went no further and are still open. */
+  openHere: (stage: StageId) => dealsAddress({ stage: OPEN_STAGES, stopped_at: stage }),
+  /** Deals that reached a stage, went no further and were lost in the past 12 months. */
+  lostHere: (stage: StageId) => dealsAddress({ stage: ['lost'], stopped_at: stage }),
 }

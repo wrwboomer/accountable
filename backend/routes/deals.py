@@ -110,13 +110,15 @@ def list_deals(
     close_from: date | None = None,
     close_to: date | None = None,
     reached: Literal["new", "qualified", "proposal", "negotiation", "won"] | None = None,
+    stopped_at: Literal["new", "qualified", "proposal", "negotiation"] | None = None,
     sort: Literal[*repo.SORTS] = "name",
     dir: Literal["asc", "desc"] = "asc",
     page: Annotated[int, Query(ge=1)] = 1,
     page_size: Annotated[int, Query(ge=1, le=100)] = 25,
 ) -> dict:
-    """Filters: stage (repeatable), close date range (both ends included), and reached, counted
-    as in the sales funnel among deals open now or closed in the past 12 months."""
+    """Filters: stage (repeatable), close date range (both ends included), reached, and
+    stopped_at (reached that stage and went no further). The last two are counted as in the sales
+    funnel, among deals open now or closed in the past 12 months."""
     with engine.connect() as conn:
         return repo.list_page(
             conn,
@@ -125,6 +127,7 @@ def list_deals(
             close_from=close_from,
             close_to=close_to,
             reached=reached,
+            stopped_at=stopped_at,
             sort=sort,
             descending=dir == "desc",
             page=page,

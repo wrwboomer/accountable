@@ -20,7 +20,7 @@ import { sortChange, useTableState } from '@/lib/tableState'
 import type { DealListItem } from '@/lib/types'
 import { Mono, NoMatches } from './OrganizationsPage'
 
-const CONFIG = { defaultSort: 'name', filterKeys: ['stage', 'close_from', 'close_to', 'reached'] }
+const CONFIG = { defaultSort: 'name', filterKeys: ['stage', 'close_from', 'close_to', 'reached', 'stopped_at'] }
 
 const COLUMNS: TableColumn<DealListItem>[] = [
   { id: 'name', header: 'Deal', cell: (d) => <span className="font-medium">{d.name}</span>, width: '17%' },
@@ -68,6 +68,7 @@ export function DealsPage() {
     close_from: filters.close_from?.[0],
     close_to: filters.close_to?.[0],
     reached: filters.reached?.[0],
+    stopped_at: filters.stopped_at?.[0],
   })
   const orgs = useOrganizations({ page_size: 1 })
   const navigate = useNavigate()

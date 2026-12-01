@@ -65,22 +65,43 @@ def _open_by_stage(conn: sa.Connection) -> list[dict]:
 
 
 def _funnel(conn: sa.Connection, today) -> list[dict]:
-    """Value and count that reached each stage, using the same query as the Deals filter."""
+    """Value and count that reached each stage, using the same query as the Deals filters.
+
+    Of the deals that went no further than a stage, open_here is those still open and lost_here
+    those lost there, so a stage's value is the next stage's value plus these two.
+    """
     reached, deals_with_history = deals_repo.reached_index()
+    is_open = deals.c.stage.in_(rules.OPEN_STAGES)
+    is_lost = deals.c.stage == "lost"
+    parts = ["reached", "open_here", "lost_here"]
     columns = []
     for stage in deals_repo.FUNNEL_STAGES:
-        hit = reached >= rules.STAGE_ORDER[stage]
-        columns += [
-            sa.func.coalesce(sa.func.sum(sa.case((hit, deals.c.value_usd), else_=0)), 0),
-            sa.func.coalesce(sa.func.sum(sa.case((hit, 1), else_=0)), 0),
-        ]
-    row = conn.execute(
-        sa.select(*columns).select_from(deals_with_history).where(deals_repo.funnel_scope(today))
-    ).one()
-    return [
-        {"stage": stage, "value_usd": row[2 * i], "count": row[2 * i + 1]}
-        for i, stage in enumerate(deals_repo.FUNNEL_STAGES)
-    ]
+        index = rules.STAGE_ORDER[stage]
+        stopped = reached == index
+        for hit in (reached >= index, sa.and_(stopped, is_open), sa.and_(stopped, is_lost)):
+            columns += [
+                sa.func.coalesce(sa.func.sum(sa.case((hit, deals.c.value_usd), else_=0)), 0),
+                sa.func.coalesce(sa.func.sum(sa.case((hit, 1), else_=0)), 0),
+            ]
+    row = iter(
+        conn.execute(
+            sa.select(*columns)
+            .select_from(deals_with_history)
+            .where(deals_repo.funnel_scope(today))
+        ).one()
+    )
+    funnel = []
+    for stage in deals_repo.FUNNEL_STAGES:
+        figures = {part: {"value_usd": next(row), "count": next(row)} for part in parts}
+        funnel.append(
+            {
+                "stage": stage,
+                **figures["reached"],
+                "open_here": figures["open_here"],
+                "lost_here": figures["lost_here"],
+            }
+        )
+    return funnel
 
 
 def _follow_ups(conn: sa.Connection, today) -> dict:

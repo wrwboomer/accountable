@@ -267,7 +267,7 @@ The backend serves JSON under `/api` with FastAPI. Request and response bodies a
 | [API-5] | `DELETE /api/contacts/{id}` | Delete |
 | [API-5] | `GET /api/contacts/{id}/delete-check` | Deal count and activity count |
 | [API-8] | `GET /api/contacts/{id}/timeline` | Timeline |
-| [API-6], [API-7] | `GET /api/deals` | List, with organization and contact names, expected revenue and `is_late`. Filters: `stage` (repeatable), `close_from` and `close_to` (close date range, both included), and `reached` (a stage reached, counted as in the sales funnel, among deals open now or closed in the past 12 months) |
+| [API-6], [API-7] | `GET /api/deals` | List, with organization and contact names, expected revenue and `is_late`. Filters: `stage` (repeatable), `close_from` and `close_to` (close date range, both included), `reached` (a stage reached) and `stopped_at` (New to Negotiation: a stage reached and gone no further than). The last two are counted as in the sales funnel, among deals open now or closed in the past 12 months |
 | [API-5] | `POST /api/deals` | Create |
 | [API-5] | `GET /api/deals/{id}` | Detail, including `saved_expected_close_date` |
 | [API-5] | `PATCH /api/deals/{id}` | Update, applying the stage rules |
@@ -315,7 +315,7 @@ All three tables work the same way:
 
 - **[SCR-3] Contacts filter:** a segmented control with All, Leads, Qualified and Customers, each with its count. "Add contact" starts with the filter's status (Lead when All is selected), which is how the user adds a new lead or a new customer. A contact with no organization shows "No organization" in gray.
 - **[SCR-4] Late deals:** the close date is in dark Raspberry with a "Late" chip beside it.
-- **[SCR-5] Deals filters:** the toolbar has a Stage menu (any mix of the six stages) and a Close date range (from and to). Active filters show as chips above the table, such as "Stage: Won", "Close date: Oct 1 to Oct 31, 2026" or "Reached Proposal, past 12 months". Each chip has a button to remove it, and a Clear filters button removes them all. The footer count reads "1–4 of 4 deals matching these filters". Filters live in the address, so a link from the dashboard opens the table already filtered. "Reached a stage" can only be set from the sales funnel. With no matches: "No deals match these filters." and a Clear filters button.
+- **[SCR-5] Deals filters:** the toolbar has a Stage menu (any mix of the six stages) and a Close date range (from and to). Active filters show as chips above the table, such as "Stage: Won", "Close date: Oct 1 to Oct 31, 2026", "Reached Proposal, past 12 months" or "Stopped at Proposal, past 12 months". Each chip has a button to remove it, and a Clear filters button removes them all. The footer count reads "1–4 of 4 deals matching these filters". Filters live in the address, so a link from the dashboard opens the table already filtered. "Reached a stage" and "Stopped at a stage" can only be set from the sales funnel. With no matches: "No deals match these filters." and a Clear filters button.
 
 ### [SCR-6] Organization page
 
@@ -406,15 +406,19 @@ Rows are separated by faint Sea Mist lines. Labels are in Sea Mist and notes in 
   - "Expected revenue" with that amount at the right
 
   The footer gives the open pipeline and expected revenue totals. An "Open the pipeline" link in the panel heading opens the Pipeline.
-- **[SCR-24] Sales funnel:** a flowing funnel read left to right, with the stages in the order New, Qualified, Proposal, Negotiation, Won. Each stage is:
-  - a solid block in the stage's color, as tall as the value that reached it and centered on one line, so the shape narrows as value drops away (at least 14 pixels tall, so a small stage stays visible)
-  - joined to the next stage by a curved section in a light version of its color, which shows the share of value that moved on ("82%")
-  - labeled with its name above and, below, its value and its share of New's value ("$3,105,000", "74% of New")
+- **[SCR-24] Sales funnel:** a funnel read top to bottom, with the stages in the order New, Qualified, Proposal, Negotiation, Won. Each stage is a row with:
+  - its name and the value that reached it, at the left ("Proposal", "$2,915,000")
+  - a centered band in the stage's color, as wide as the value that reached it, so the shape narrows as value drops away (at least 4 pixels wide, so a small stage stays visible). The band's solid middle is the value that moved on to the next stage, as wide as the next band and directly above it. Its light ends are the value that went no further.
+  - under "Stopped here" at the right, the value that went no further, split into what's still open ("$755,000 open") and what was lost ("$225,000 lost"). A part with no deals isn't shown, a stage where every deal moved on shows "None", and Won has nothing here.
 
-  A sentence under the funnel sums it up: "Of the $4,210,000 that entered the funnel, $1,080,000 (26%) was won." The funnel covers deals that are open now or were closed in the past 12 months. Which stages a deal has reached:
+  Between two bands, a light version of the upper stage's color joins its solid middle to the next band and shows the share of value that moved on ("66% moved on"). A stage's tooltip gives the deals that reached it, including those that moved on ("22 deals reached Proposal, including the 15 that moved on"); Won's gives its share of New's value instead.
+
+  A sentence under the funnel sums it up: "Of the $4,210,000 that entered the funnel, $1,080,000 (26%) was won, $2,660,000 is still open and $470,000 was lost." The last three amounts add up to the first. The funnel covers deals that are open now or were closed in the past 12 months. Which stages a deal has reached:
   - A Won deal has reached every stage.
   - An open deal has reached every stage up to the furthest one it's in now or has been in, by its stage history.
   - A Lost deal has reached every stage up to the furthest open stage it was in before it was lost.
+
+  A deal went no further than the furthest stage it reached, so an open deal that moved back counts as still open at the furthest stage it reached.
 - **[SCR-25] Follow-ups:** two groups, Overdue (with a count in a Raspberry badge) and Next 7 days (with a gray count). Each item has a checkbox to mark it done, the description on one line, the contact or deal as a link under it, and when it's due at the right ("21 days overdue" in dark Raspberry, "Due today", "Due tomorrow", "Due Wed, Dec 2"). Overdue items are listed oldest first, and upcoming ones soonest first. Each group shows its first 3 items, and "Show all 6 overdue" or "Show all 7" opens the rest of that group in the panel.
 - **[SCR-26] Recent activity:** the 10 newest timeline entries from across the app (activities, stage changes and status changes). They're grouped under "Today", the day's name and date for the past week ("Friday, November 27"), and "Earlier". Each entry shows its type icon, its text, its record as a link and a time ("2 hours ago", "Nov 24").
 
@@ -428,7 +432,9 @@ Rows are separated by faint Sea Mist lines. Labels are in Sea Mist and notes in 
 | A month on Revenue won by month | Won deals closed that month |
 | A month's won bar or lost bar on Won and lost by month | Won deals, or Lost deals, closed that month |
 | A stage row in Open pipeline by stage | That stage's deals |
-| A stage block of the sales funnel | Deals that reached that stage, among deals open now or closed in the past 12 months |
+| A stage of the sales funnel (its name, value or band) | Deals that reached that stage, among deals open now or closed in the past 12 months |
+| A stage's open amount in the sales funnel | Open deals that went no further than that stage |
+| A stage's lost amount in the sales funnel | Deals lost in the past 12 months that went no further than that stage |
 
 Clickable parts show a hand pointer and a light highlight under the pointer, and their tooltip ends with "Click to see these deals". Each can be reached with the Tab key and opened with Enter, and has a label for screen readers, such as "October 2026: won $175,000 from 2 deals. Show these deals."
 
@@ -561,9 +567,9 @@ The targets assume the large data set on a typical laptop.
 - Timelines: the right entries for each kind of record, newest first, including deal activities on the contact's and organization's timelines.
 - Follow-up groups at the edges: yesterday, today, 7 days and 8 days away, and done.
 - Late at the edge (close date yesterday and today).
-- Dashboard figures against a small hand-built data set, including the funnel with a skipped stage and a Lost deal.
+- Dashboard figures against a small hand-built data set, including the funnel with a skipped stage, a Lost deal and a deal that moved back, and each stage's value adding up to the next stage's plus what's still open and what was lost.
 - Card positions after moves within and between columns.
-- Search, sort, filter and paging for each list, including the Deals filters: several stages, a close date range with both ends included, and "reached a stage" matching the funnel's count.
+- Search, sort, filter and paging for each list, including the Deals filters: several stages, a close date range with both ends included, and "reached a stage" and "stopped at a stage" matching the funnel's counts.
 - The dashboard's monthly won and lost values add up to its totals.
 - Start fresh empties the database and a restart doesn't refill it. A new database is filled with the sample data. Data written once is still there when the app starts again.
 - The seed command: `yes` replaces the data, anything else changes nothing, `--yes` skips the question.

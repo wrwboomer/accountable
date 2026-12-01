@@ -108,6 +108,7 @@ export type DealListParams = ListParams & {
   close_from?: string
   close_to?: string
   reached?: string
+  stopped_at?: string
 }
 
 export function useDeals(params: DealListParams) {

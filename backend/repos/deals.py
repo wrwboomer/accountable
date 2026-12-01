@@ -157,8 +157,8 @@ def delete(conn: sa.Connection, deal_id: int) -> None:
     conn.execute(deals.delete().where(deals.c.id == deal_id))
 
 
-# The "reached a stage" query, shared by the Deals filter and the dashboard funnel so the two
-# always agree (Decision 8). Funnel stages run New to Won.
+# The "reached a stage" query, shared by the Deals filters (reached and stopped_at) and the
+# dashboard funnel so they always agree (Decision 8). Funnel stages run New to Won.
 FUNNEL_STAGES = ["new", "qualified", "proposal", "negotiation", "won"]
 OPEN_INDEX = {stage: rules.STAGE_ORDER[stage] for stage in rules.OPEN_STAGES}
 WON_INDEX = rules.STAGE_ORDER["won"]
@@ -228,6 +228,7 @@ def list_page(
     close_from: date | None,
     close_to: date | None,
     reached: str | None,
+    stopped_at: str | None,
     sort: str,
     descending: bool,
     page: int,
@@ -263,6 +264,10 @@ def list_page(
     if reached is not None:
         query = query.where(
             funnel_scope(config.today()), reached_expr >= rules.STAGE_ORDER[reached]
+        )
+    if stopped_at is not None:
+        query = query.where(
+            funnel_scope(config.today()), reached_expr == rules.STAGE_ORDER[stopped_at]
         )
 
     sort_columns = {

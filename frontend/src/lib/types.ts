@@ -250,7 +250,14 @@ export type Dashboard = {
   win_rate: { won: number; lost: number; pct: number | null }
   months: MonthFigures[]
   by_stage: { stage: StageId; count: number; value_usd: number; expected_revenue_usd: number }[]
-  funnel: { stage: StageId; value_usd: number; count: number }[]
+  /** What reached each stage, and of the deals that went no further, those still open and those lost. */
+  funnel: {
+    stage: StageId
+    value_usd: number
+    count: number
+    open_here: { value_usd: number; count: number }
+    lost_here: { value_usd: number; count: number }
+  }[]
   follow_ups: { overdue: FollowUpItem[]; upcoming: FollowUpItem[] }
   recent: TimelineEntry[]
   counts: { organizations: number; contacts: number; deals: number }

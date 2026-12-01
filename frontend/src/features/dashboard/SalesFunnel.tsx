@@ -1,138 +1,201 @@
-import { type ReactNode, useState } from 'react'
+import { Fragment, type ReactNode } from 'react'
+import { Link } from 'react-router'
 import { plural, usd } from '@/lib/format'
 import { useStageInfo } from '@/lib/queries'
 import { STAGE_COLORS } from '@/lib/stages'
 import type { Dashboard } from '@/lib/types'
-import { ChartTarget, ChartTip, ClickHint, EmptyNote, useElementSize } from './chartParts'
+import { EmptyNote } from './chartParts'
 import { drilldown } from './drilldown'
-import { blockPath, flowPath, funnelLayout, sharePct } from './funnelLayout'
-import { Panel, PanelHead } from './panel'
+import { type FunnelPart, type FunnelRow, funnelOutcome, funnelRows, sharePct } from './funnelLayout'
+import { ClickTooltip, Panel, PanelHead } from './panel'
 
-const SIZES = {
-  /** Room above the blocks for the stage names, px. */
-  top: 30,
-  /** Room below the blocks for the value and share of New, px. */
-  bottom: 48,
-  /** Keeps a small stage visible (SCR-24), px. */
-  minBlockHeight: 14,
-  /** The share of each stage's slot taken by its block, as in the mockup; the rest is the curve. */
-  blockShare: 0.56,
+/** The three columns: stage name and value, the band, and where the rest stopped. */
+const COLUMNS = 'grid grid-cols-[104px_minmax(0,1fr)_128px] gap-x-4'
+/** How light a band's ends are, the value that went no further. */
+const STOPPED_OPACITY = 0.3
+/** How light the flow from one band into the next is. */
+const FLOW_OPACITY = 0.14
+/** Keeps a small stage's band visible, px. */
+const MIN_BAND_PX = 4
+
+/** A band's width: its share of the widest band, but never too thin to see. */
+function bandWidth(row: FunnelRow): string {
+  return row.value_usd > 0 ? `max(${MIN_BAND_PX}px, ${row.widthPct}%)` : '0'
 }
-/** Space at the left for the highlight around the first stage, px. */
-const INSET_PX = 6
-const CORNER_PX = 6
-/** How light the curve between stages is. */
-const FLOW_OPACITY = 0.26
 
-/** The sales funnel (SCR-24, Decision 8): value that reached each stage, read left to right.
- * Drawn by hand as SVG, since Recharts has no flowing funnel. Each stage opens the deals that
- * reached it. */
+/** The sales funnel (SCR-24, Decision 8): value that reached each stage, read top to bottom. Each
+ * band's solid middle moved on to the next stage; its light ends went no further, and the column
+ * at the right says how much of that is still open and how much was lost. Each stage opens the
+ * deals that reached it, and each open or lost amount opens just those deals. */
 export function SalesFunnel({ funnel, className = '' }: { funnel: Dashboard['funnel']; className?: string }) {
   const { stageLabel } = useStageInfo()
-  const [sizeRef, { width, height }] = useElementSize<HTMLDivElement>()
-  const [active, setActive] = useState<number | null>(null)
-  const { blocks, centerY } = funnelLayout(funnel, { ...SIZES, width: Math.max(0, width - INSET_PX), height })
-  const entered = funnel[0]
-  const won = funnel[funnel.length - 1]
-  const activeBlock = active !== null ? blocks[active] : null
-  const slotOf = (i: number) => ({ left: blocks[i].slotX, width: blocks[i].slotWidth })
+  const rows = funnelRows(funnel)
+  const outcome = funnelOutcome(funnel)
+  const first = stageLabel(funnel[0].stage)
 
   return (
     <Panel className={`flex flex-col ${className}`} label="Sales funnel">
       <PanelHead
         title="Sales funnel"
-        sub="Value that reached each stage, past 12 months. Between stages, the share that moved on."
+        sub="Value that reached each stage, past 12 months. The light ends of each band went no further."
       />
-      <div className="relative min-h-[300px] flex-1" ref={sizeRef}>
-        {width > 0 && (
-          <svg width={width} height={height} className="absolute inset-0" aria-hidden>
-            {activeBlock && (
-              <rect x={activeBlock.slotX} y={0} width={activeBlock.slotWidth} height={height} rx={8} className="fill-page" />
-            )}
-            <g transform={`translate(${INSET_PX},0)`}>
-              {blocks.map((b, i) => {
-                const color = STAGE_COLORS[b.stage].fill
-                const next = blocks[i + 1]
-                return (
-                  <g key={b.stage}>
-                    {next && (
-                      <>
-                        <path
-                          d={flowPath(b.x + b.width, b.height, next.x, next.height, centerY)}
-                          fill={color}
-                          opacity={FLOW_OPACITY}
-                        />
-                        {b.value_usd > 0 && (
-                          <text
-                            x={(b.x + b.width + next.x) / 2}
-                            y={centerY + 4}
-                            textAnchor="middle"
-                            className="fill-midnight font-mono text-[11px] font-semibold"
-                          >
-                            {b.movedOnPct}%
-                          </text>
-                        )}
-                      </>
-                    )}
-                    <path
-                      d={blockPath(
-                        b.x,
-                        centerY - b.height / 2,
-                        b.width,
-                        b.height,
-                        i === 0 ? CORNER_PX : 0,
-                        next ? 0 : CORNER_PX,
-                      )}
-                      fill={color}
-                    />
-                    <rect x={b.x} y={SIZES.top - 22} width={8} height={8} rx={2} fill={color} />
-                    <text x={b.x + 13} y={SIZES.top - 14} className="fill-midnight text-[13px] font-semibold">
-                      {stageLabel(b.stage)}
-                    </text>
-                    <text x={b.x} y={height - SIZES.bottom + 24} className="fill-midnight font-mono text-[13px] font-medium">
-                      {usd(b.value_usd)}
-                    </text>
-                    <text x={b.x} y={height - SIZES.bottom + 41} className="fill-muted text-[12px]">
-                      {b.shareOfFirstPct}% of {stageLabel(funnel[0].stage)}
-                    </text>
-                  </g>
-                )
-              })}
-            </g>
-          </svg>
-        )}
-        {entered.value_usd === 0 && <EmptyNote>No deals open now or closed in the past 12 months</EmptyNote>}
-        {width > 0 &&
-          blocks.map((b, i) => (
-            <ChartTarget
-              key={b.stage}
-              to={b.count > 0 ? drilldown.reached(b.stage) : undefined}
-              label={`Reached ${stageLabel(b.stage)}: ${usd(b.value_usd)} from ${plural(b.count, 'deal')}. Show these deals.`}
-              style={{ left: b.slotX, width: b.slotWidth, top: 0, height }}
-              onActive={(on) => setActive((current) => (on ? i : current === i ? null : current))}
-            />
-          ))}
-        {activeBlock && active !== null && (
-          <ChartTip slot={slotOf(active)} top={SIZES.top + 4}>
-            <p className="text-muted">
-              Reached {stageLabel(activeBlock.stage)}, {plural(activeBlock.count, 'deal')}
-            </p>
-            <p className="font-mono text-[13px] font-semibold">{usd(activeBlock.value_usd)}</p>
-            {activeBlock.count > 0 && <ClickHint />}
-          </ChartTip>
-        )}
+      <div className="relative flex flex-1 flex-col">
+        <p className={`${COLUMNS} mb-1.5 text-[12px] leading-[16px] text-muted`}>
+          <span className="col-start-3">Stopped here</span>
+        </p>
+        <div className="flex flex-1 flex-col">
+          {rows.map((row, i) => {
+            const next = rows[i + 1]
+            return (
+              <Fragment key={row.stage}>
+                <div className={`${COLUMNS} h-10`}>
+                  <StageRow row={row} label={stageLabel(row.stage)} first={first} />
+                  <Stopped row={row} label={stageLabel(row.stage)} last={!next} />
+                </div>
+                {next && <Flow row={row} next={next} />}
+              </Fragment>
+            )
+          })}
+        </div>
+        {outcome.entered === 0 && <EmptyNote>No deals open now or closed in the past 12 months</EmptyNote>}
       </div>
-      <p className="mt-2 border-t border-divider pt-3.5 text-[13px] leading-[18px] text-muted">
-        {entered.value_usd > 0 ? (
+      <p className="mt-4 border-t border-divider pt-3.5 text-[13px] leading-[18px] text-muted">
+        {outcome.entered > 0 ? (
           <>
-            Of the <Money>{usd(entered.value_usd)}</Money> that entered the funnel, <Money>{usd(won.value_usd)}</Money>{' '}
-            (<Money>{sharePct(won.value_usd, entered.value_usd)}%</Money>) was won.
+            Of the <Money>{usd(outcome.entered)}</Money> that entered the funnel, <Money>{usd(outcome.won)}</Money>{' '}
+            (<Money>{sharePct(outcome.won, outcome.entered)}%</Money>) was won, <Money>{usd(outcome.open)}</Money> is
+            still open and <Money>{usd(outcome.lost)}</Money> was lost.
           </>
         ) : (
           'No deals have entered the funnel yet.'
         )}
       </p>
     </Panel>
+  )
+}
+
+/** A stage's name, value and band, as one link to the deals that reached it. */
+function StageRow({ row, label, first }: { row: FunnelRow; label: string; first: string }) {
+  const color = STAGE_COLORS[row.stage].fill
+  const endPct = (100 - row.movedOnWidthPct) / 2
+  const content = (
+    <>
+      <span className="flex min-w-0 flex-col justify-center">
+        <span className="flex items-center gap-2 text-[13px] leading-[18px] font-semibold">
+          <i aria-hidden className="size-2 shrink-0 rounded-[2px]" style={{ background: color }} />
+          {label}
+        </span>
+        <span className="font-mono text-[13px] leading-[18px] font-medium">{usd(row.value_usd)}</span>
+      </span>
+      <span aria-hidden className="relative">
+        <span
+          className="absolute inset-y-0 left-1/2 flex -translate-x-1/2 overflow-hidden rounded-[4px]"
+          style={{ width: bandWidth(row) }}
+        >
+          <i style={{ width: `${endPct}%`, background: color, opacity: STOPPED_OPACITY }} />
+          <i className="flex-1" style={{ background: color }} />
+          <i style={{ width: `${endPct}%`, background: color, opacity: STOPPED_OPACITY }} />
+        </span>
+      </span>
+    </>
+  )
+  const className = 'col-span-2 -ml-2 grid grid-cols-[104px_minmax(0,1fr)] gap-x-4 rounded-control pl-2'
+  if (row.count === 0) return <div className={className}>{content}</div>
+
+  const movedOn = row.movedOn?.count ? `, including the ${row.movedOn.count} that moved on` : ''
+  const tip = row.movedOn
+    ? `${plural(row.count, 'deal')} reached ${label}${movedOn}`
+    : `${plural(row.count, 'deal')} reached ${label}, ${row.shareOfFirstPct}% of ${first}`
+  return (
+    <ClickTooltip text={tip}>
+      <Link
+        to={drilldown.reached(row.stage)}
+        aria-label={`Reached ${label}: ${usd(row.value_usd)} from ${plural(row.count, 'deal')}. Show these deals.`}
+        className={`${className} transition-colors duration-150 hover:bg-midnight/[0.035] focus-visible:bg-midnight/[0.035]`}
+      >
+        {content}
+      </Link>
+    </ClickTooltip>
+  )
+}
+
+/** Of the deals that reached a stage and went no further: how much is still open and how much was
+ * lost, each a link to those deals. */
+function Stopped({ row, label, last }: { row: FunnelRow; label: string; last: boolean }) {
+  if (last) return <span />
+  const parts = [
+    {
+      part: row.open_here,
+      word: 'open',
+      to: drilldown.openHere(row.stage),
+      tip: `Got as far as ${label} and still open`,
+      name: `${label}, still open`,
+    },
+    {
+      part: row.lost_here,
+      word: 'lost',
+      to: drilldown.lostHere(row.stage),
+      tip: `Lost at ${label}`,
+      name: `Lost at ${label}`,
+    },
+  ].filter(({ part }) => part.count > 0)
+  return (
+    <span className="flex flex-col justify-center text-[12.5px] leading-[18px] whitespace-nowrap">
+      {parts.map(({ part, word, to, tip, name }) => (
+        <PartLink key={word} part={part} to={to} tip={tip} name={name}>
+          <span className="font-mono font-medium">{usd(part.value_usd)}</span> <span className="text-muted">{word}</span>
+        </PartLink>
+      ))}
+      {parts.length === 0 && row.count > 0 && <span className="text-muted">None</span>}
+    </span>
+  )
+}
+
+function PartLink({
+  part,
+  to,
+  tip,
+  name,
+  children,
+}: {
+  part: FunnelPart
+  to: string
+  tip: string
+  name: string
+  children: ReactNode
+}) {
+  return (
+    <ClickTooltip text={`${tip}: ${plural(part.count, 'deal')}`}>
+      <Link
+        to={to}
+        aria-label={`${name}: ${usd(part.value_usd)} from ${plural(part.count, 'deal')}. Show these deals.`}
+        className="-mx-1.5 self-start rounded-[4px] px-1.5 hover:bg-midnight/[0.05] focus-visible:bg-midnight/[0.05]"
+      >
+        {children}
+      </Link>
+    </ClickTooltip>
+  )
+}
+
+/** The value that moved on, flowing from one band into the next, with its share of the band. */
+function Flow({ row, next }: { row: FunnelRow; next: FunnelRow }) {
+  const color = STAGE_COLORS[row.stage].fill
+  return (
+    <div aria-hidden className={`${COLUMNS} min-h-5 flex-1`}>
+      <span className="relative col-start-2">
+        <span
+          className="absolute inset-y-0 left-1/2 -translate-x-1/2"
+          style={{ width: bandWidth(next), background: color, opacity: FLOW_OPACITY }}
+        />
+        {row.value_usd > 0 && (
+          <span className="absolute inset-0 grid place-items-center text-[11.5px] whitespace-nowrap text-midnight">
+            <span>
+              <b className="font-mono font-semibold">{row.movedOnPct}%</b> moved on
+            </span>
+          </span>
+        )}
+      </span>
+    </div>
   )
 }
 

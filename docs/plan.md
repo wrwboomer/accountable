@@ -76,7 +76,7 @@ The npm scripts:
 | `src/components/` | `DataTable.tsx` (the table, with TanStack Table, and its search box), `Pagination.tsx`, `FilterChips.tsx` (which words each chip itself), `EmptyState.tsx`, `chips.tsx` (`StageChip`, `StatusChip`, `LateChip`), `Timeline.tsx` (the timeline and its entries), `DeleteDialog.tsx` (every delete dialog, including the organization one that moves or deletes its deals), and `deleteWording.ts` (the dialog sentences from the delete-check counts) |
 | `src/components/forms/` | `OrganizationForm`, `ContactForm`, `DealForm`, `ActivityForm`, `OrganizationPicker`, `ContactPicker`, `DatePicker`, and `dealFormRules.ts`: what the deal form fills in when the stage or organization changes (Decision 9) |
 | `src/pages/` | `DashboardPage`, `OrganizationsPage`, `OrganizationPage`, `ContactsPage`, `ContactPage`, `DealsPage`, `DealPage`, `PipelinePage` |
-| `src/features/dashboard/` | `MidnightBand`, `RevenueChart` and `WonLostChart` (Recharts), `PipelineByStage`, `SalesFunnel` (drawn as SVG by hand, since Recharts has no flowing funnel), `FollowUps`, `RecentActivity`, `GetStarted`, and `drilldown.ts`: the Deals table address for each dashboard click |
+| `src/features/dashboard/` | `MidnightBand`, `RevenueChart` and `WonLostChart` (Recharts), `PipelineByStage`, `SalesFunnel` (drawn by hand, since Recharts has no funnel of this shape), `FollowUps`, `RecentActivity`, `GetStarted`, and `drilldown.ts`: the Deals table address for each dashboard click |
 | `src/features/pipeline/` | `BoardBand`, `Board`, `Column` (TanStack Virtual), `DealCard`, `useBoardDragDrop` (Pragmatic drag and drop: drop targets, the drop line, auto-scroll, and turning a drop into a move), and `pipelineTotals.ts`: board and column totals from the cards in memory |
 | `src/**/*.test.ts(x)` | The frontend tests listed under Proof |
 
@@ -153,7 +153,7 @@ The phases build from the bottom up: commands, then data, then rules, then scree
 
 ### Phase 4: Lists, timelines, pipeline and dashboard API
 
-1. List endpoints: search, sort (case-insensitive, stage order, stable by id), paging, the contacts status counts, and the Deals filters (`stage`, `close_from`, `close_to`, `reached`). The `reached` filter is one query in `repos/deals.py`, which the dashboard funnel also uses.
+1. List endpoints: search, sort (case-insensitive, stage order, stable by id), paging, the contacts status counts, and the Deals filters (`stage`, `close_from`, `close_to`, `reached`, `stopped_at`). The `reached` and `stopped_at` filters use one query in `repos/deals.py`, which the dashboard funnel also uses.
 2. `GET /api/industries`.
 3. Timelines for deals, contacts and organizations, following Decision 7, with cursor paging.
 4. `GET /api/pipeline`: open deals, plus Won and Lost closed in the past 90 days, with card fields only.
@@ -313,11 +313,11 @@ Ordered from most to least likely to cause trouble.
    - **Why:**
      - Recharts draws won-above, lost-below bars only if lost values are sent as negative numbers.
      - It doesn't make chart parts reachable by keyboard.
-     - It has no flowing funnel.
+     - It has no funnel of the shape the spec asks for.
    - **Mitigation:**
      - Lost values are passed as negatives, with axis labels showing positive amounts.
      - Each clickable chart part gets a focusable, labeled link.
-     - The funnel is a small, tested SVG component. It's the one place that doesn't use a library, because no popular library draws this shape.
+     - The funnel is a small, tested component drawn by hand. It's the one place that doesn't use a library, because no popular library draws this shape.
 
 10. **Tests touching real data.**
     - **Why:** a mistake in the test setup could reset `data/accountable.db`.
@@ -365,7 +365,7 @@ Each test uses its own temporary database and a fixed "today".
 | `test_timelines.py` | The entries for each record type per Decision 7, newest first with ties by id; deal activities on the main contact's and organization's timelines; activities following a change of main contact; cursor paging |
 | `test_pipeline.py` | Open deals, plus only Won and Lost deals closed in the past 90 days; card order; card fields only |
 | `test_dashboard.py` | Every figure against a small hand-built data set: revenue won, open pipeline, expected revenue, win rate (including none closed), monthly won and lost values and counts adding up to the totals, open pipeline by stage, follow-ups (overdue and next 7 days, sorted, done ones left out), and the 10 newest entries |
-| `test_funnel.py` | Reached stages for open, Won and Lost deals, including a skipped stage; the funnel's past-12-months scope; the `reached` filter's count equals the funnel's count for every stage |
+| `test_funnel.py` | Reached stages for open, Won and Lost deals, including a skipped stage; the funnel's past-12-months scope; each stage split into moved on, still open and lost; the `reached` and `stopped_at` filters' counts equal the funnel's for every stage |
 | `test_start_fresh.py` | Start fresh empties every record table and keeps `app_meta`; a new app on that database stays empty; a new database gets the sample data; data written by one app instance is there when a second instance opens the same file |
 | `test_seed_cli.py` | Run as `uv run python -m backend.seed`: `yes` (any case) replaces the data; anything else prints "Cancelled. Nothing was changed." and changes nothing; `--yes` skips the question; with an app instance open on the same database, as when the app is running, `--yes` succeeds and the app then serves the sample data |
 | `test_sample_data.py` | The spec's counts and rules:<ul><li>15, 40, 35 and 80 records</li><li>stage and status mix</li><li>value range and spread</li><li>wins in at least 9 of 12 months</li><li>4 wins and 2 losses in the past 90 days</li><li>3 late deals</li><li>Won deals' contacts are customers</li><li>stage histories fit, with one deal that skipped a stage</li><li>3 open deals with a hand-set probability</li><li>all but 2 deals with a main contact</li><li>about 10 status changes</li><li>the activity mix: about 30 calls, 25 emails and 25 notes, about 45 on deals and 35 on contacts</li><li>follow-up mix</li><li>`.example` domains and 555-01xx numbers</li><li>the same data on every run</li></ul> |
@@ -480,7 +480,7 @@ Every ID in `docs/spec.md` appears here once. Phases are where it's built, and e
 | API-4 | `GET /api/meta` | 1 | `test_meta.py` |
 | API-5 | Create, read, update, delete and delete-check for each record type | 3 | The `_api` tests, `test_deletes.py` |
 | API-6 | Lists and `GET /api/industries` | 4 | `test_lists.py`, `test_organizations_api.py` |
-| API-7 | Deals filters: `stage`, `close_from`, `close_to`, `reached` | 4 | `test_lists.py`, `test_funnel.py` |
+| API-7 | Deals filters: `stage`, `close_from`, `close_to`, `reached`, `stopped_at` | 4 | `test_lists.py`, `test_funnel.py` |
 | API-8 | Record timelines | 4 | `test_timelines.py` |
 | API-9 | `POST /api/deals/{id}/move` | 3 | `test_moves.py` |
 | API-10 | `GET /api/pipeline` | 4 | `test_pipeline.py` |

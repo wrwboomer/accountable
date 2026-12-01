@@ -73,7 +73,7 @@ test('a month on each chart opens the deals closed that month', async ({ page })
   })
 })
 
-test('a stage row and a funnel stage open their deals', async ({ page }) => {
+test('a stage row, a funnel stage and its open and lost parts open their deals', async ({ page }) => {
   await drill(page, 'Open pipeline by stage', /^Proposal: 5 deals/, {
     url: '/deals?stage=proposal',
     chips: ['Stage: Proposal'],
@@ -94,6 +94,17 @@ test('a stage row and a funnel stage open their deals', async ({ page }) => {
       deals,
     })
   }
+  // Each stage's open and lost amounts open just those deals.
+  await drill(page, 'Sales funnel', /^Proposal, still open: \$755,000 from 5 deals/, {
+    url: '/deals?stage=new&stage=qualified&stage=proposal&stage=negotiation&stopped_at=proposal',
+    chips: ['Stage: New, Qualified, Proposal, Negotiation', 'Stopped at Proposal, past 12 months'],
+    deals: 5,
+  })
+  await drill(page, 'Sales funnel', /^Lost at Qualified: \$155,000 from 3 deals/, {
+    url: '/deals?stage=lost&stopped_at=qualified',
+    chips: ['Stage: Lost', 'Stopped at Qualified, past 12 months'],
+    deals: 3,
+  })
 })
 
 test('removing a chip widens the list, and a refresh keeps the filters', async ({ page }) => {

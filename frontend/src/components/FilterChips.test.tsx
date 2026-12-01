@@ -13,6 +13,7 @@ test('the wording of each chip', () => {
   expect(filterChips({ close_from: ['2026-10-01'] }, label)[0].label).toBe('Close date: from Oct 1, 2026')
   expect(filterChips({ close_to: ['2026-10-31'] }, label)[0].label).toBe('Close date: to Oct 31, 2026')
   expect(filterChips({ reached: ['proposal'] }, label)[0].label).toBe('Reached Proposal, past 12 months')
+  expect(filterChips({ stopped_at: ['proposal'] }, label)[0].label).toBe('Stopped at Proposal, past 12 months')
   expect(filterChips({}, label)).toEqual([])
 })
 

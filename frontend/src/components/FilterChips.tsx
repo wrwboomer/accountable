@@ -7,12 +7,13 @@ export type DealFilters = {
   close_from?: string[]
   close_to?: string[]
   reached?: string[]
+  stopped_at?: string[]
 }
 
 export type Chip = { key: keyof DealFilters; label: string }
 
 /** The wording of each active Deals filter, such as "Stage: Won", "Close date: Oct 1 to Oct 31,
- * 2026" or "Reached Proposal, past 12 months". */
+ * 2026", "Reached Proposal, past 12 months" or "Stopped at Proposal, past 12 months". */
 export function filterChips(filters: DealFilters, stageLabel: (id: string) => string): Chip[] {
   const chips: Chip[] = []
   if (filters.stage?.length) {
@@ -25,6 +26,9 @@ export function filterChips(filters: DealFilters, stageLabel: (id: string) => st
   else if (to) chips.push({ key: 'close_to', label: `Close date: to ${dateShort(to)}` })
   if (filters.reached?.[0]) {
     chips.push({ key: 'reached', label: `Reached ${stageLabel(filters.reached[0])}, past 12 months` })
+  }
+  if (filters.stopped_at?.[0]) {
+    chips.push({ key: 'stopped_at', label: `Stopped at ${stageLabel(filters.stopped_at[0])}, past 12 months` })
   }
   return chips
 }

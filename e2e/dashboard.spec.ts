@@ -66,9 +66,16 @@ test('opens on the dashboard, with every section showing the sample data', async
 
   // Sales funnel.
   const funnel = region(page, 'Sales funnel')
-  await expect(funnel).toContainText('Of the $4,210,000 that entered the funnel, $1,080,000 (26%) was won.')
+  await expect(funnel).toContainText(
+    'Of the $4,210,000 that entered the funnel, $1,080,000 (26%) was won, $2,660,000 is still open and $470,000 was lost.',
+  )
   await expect(funnel.getByRole('link', { name: /^Reached Proposal: \$2,915,000 from 22 deals/ })).toBeVisible()
-  await expect(funnel.getByText('69% of New')).toBeVisible()
+  await expect(funnel.getByRole('link', { name: /^Proposal, still open: \$755,000 from 5 deals/ })).toBeVisible()
+  await expect(funnel.getByRole('link', { name: /^Lost at Proposal: \$225,000 from 2 deals/ })).toBeVisible()
+  await expect(funnel.getByText('66% moved on')).toBeVisible()
+  // The tooltip says a stage's deals include those that moved on.
+  await funnel.getByRole('link', { name: /^Reached Proposal/ }).hover()
+  await expect(page.getByRole('tooltip')).toContainText('22 deals reached Proposal, including the 15 that moved on')
 
   // Recent activity: the 10 newest entries, grouped by day.
   const recent = region(page, 'Recent activity')
@@ -98,7 +105,9 @@ test('winning a deal changes the dashboard', async ({ page }) => {
   await expect(
     region(page, 'Open pipeline by stage').getByRole('link', { name: /^Negotiation: 3 deals, \$605,000/ }),
   ).toBeVisible()
-  await expect(region(page, 'Sales funnel')).toContainText('$1,240,000 (29%) was won.')
+  await expect(region(page, 'Sales funnel')).toContainText(
+    '$1,240,000 (29%) was won, $2,500,000 is still open and $470,000 was lost.',
+  )
 
   const today = region(page, 'Recent activity').getByRole('region', { name: 'Today' })
   await expect(today.getByRole('listitem').filter({ hasText: 'Moved from Negotiation to Won' })).toContainText(

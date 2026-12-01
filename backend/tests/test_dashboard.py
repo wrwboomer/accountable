@@ -110,7 +110,13 @@ def test_empty_database(empty_client) -> None:
     figures = empty_client.get("/api/dashboard").json()
     assert figures["counts"] == {"organizations": 0, "contacts": 0, "deals": 0}
     assert figures["revenue_won"]["value_usd"] == 0
-    assert figures["funnel"][0] == {"stage": "new", "value_usd": 0, "count": 0}
+    nothing = {"value_usd": 0, "count": 0}
+    assert figures["funnel"][0] == {
+        "stage": "new",
+        **nothing,
+        "open_here": nothing,
+        "lost_here": nothing,
+    }
     assert figures["recent"] == []
 
 

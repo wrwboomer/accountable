@@ -47,6 +47,13 @@
   - Deal form: changing between two open stages replaced a close date the user had just chosen with the saved date, or with 30 days out for a new deal. The date now stays. Moving to or from Won or Lost still fills it in, as Decision 9 says. (`dealFormRules.test.ts`)
   - Security: any website could empty the app, because a page on another site can make the browser post to `/api/data/clear` without asking. Start fresh now needs the JSON body `{"confirm": true}`, which a browser won't send to another site unless the server agrees. The spec's API-12 says so. (`test_start_fresh.py`)
 
+- Dashboard: the sales funnel looked like a Pareto chart, and clicking a stage listed deals from later stages too, with nothing in the picture to say why. It is now drawn top to bottom (SCR-24):
+  - Each band's solid middle is the value that moved on, directly above the next band. Its light ends are the value that went no further.
+  - A "Stopped here" column splits that value into still open and lost. Each amount opens just those deals, through a new Deals filter, `stopped_at`, with the chip "Stopped at Proposal, past 12 months" (API-7, SCR-27).
+  - The summary adds up: of the value that entered, how much was won, is still open and was lost.
+  - Clicking a stage still opens every deal that reached it, and its tooltip says that includes the deals that moved on.
+  - Tests: `test_funnel.py`, `funnelLayout.test.ts`, `drilldown.test.ts`, `FilterChips.test.tsx`, `dashboard.spec.ts`, `drilldown.spec.ts`.
+
 ## Known issues
 
 Found in the same review and still open. None of them blocks the merge under `docs/REVIEW.md`.

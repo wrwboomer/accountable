@@ -5,7 +5,7 @@ import { drilldown } from './drilldown'
 const window = { start: '2025-12-01', end: '2026-11-30' }
 const october = { start: '2026-10-01', end: '2026-10-31' }
 // The Deals table's own settings, so these tests also prove the table reads each address.
-const DEALS = { defaultSort: 'name', filterKeys: ['stage', 'close_from', 'close_to', 'reached'] }
+const DEALS = { defaultSort: 'name', filterKeys: ['stage', 'close_from', 'close_to', 'reached', 'stopped_at'] }
 
 function filtersOf(address: string) {
   const [path, query] = address.split('?')
@@ -48,6 +48,18 @@ describe('drilldown', () => {
     expect(filtersOf(drilldown.reached('negotiation'))).toEqual({ reached: ['negotiation'] })
   })
 
+  it("A funnel stage's open or lost part: deals that went no further, still open or lost", () => {
+    expect(drilldown.openHere('proposal')).toBe(
+      '/deals?stage=new&stage=qualified&stage=proposal&stage=negotiation&stopped_at=proposal',
+    )
+    expect(filtersOf(drilldown.openHere('proposal'))).toEqual({
+      stage: ['new', 'qualified', 'proposal', 'negotiation'],
+      stopped_at: ['proposal'],
+    })
+    expect(drilldown.lostHere('proposal')).toBe('/deals?stage=lost&stopped_at=proposal')
+    expect(filtersOf(drilldown.lostHere('proposal'))).toEqual({ stage: ['lost'], stopped_at: ['proposal'] })
+  })
+
   it('writes each address the way the Deals table itself would', () => {
     const addresses = [
       drilldown.revenueWon(window),
@@ -56,6 +68,8 @@ describe('drilldown', () => {
       drilldown.month(october, 'lost'),
       drilldown.stage('new'),
       drilldown.reached('won'),
+      drilldown.openHere('new'),
+      drilldown.lostHere('negotiation'),
     ]
     for (const address of addresses) {
       const query = address.split('?')[1]
