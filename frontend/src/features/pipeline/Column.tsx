@@ -76,7 +76,7 @@ export function Column({ stage, label, cards, totals, largestValue, onAdd }: Pro
             onClick={() => onAdd(stage)}
             aria-label={`Add deal in ${label}`}
             title={`Add deal in ${label}`}
-            className="ml-auto grid size-7 place-items-center rounded-control text-muted hover:bg-midnight/5 hover:text-midnight"
+            className="ml-auto grid size-7 place-items-center rounded-control bg-page text-muted hover:bg-divider hover:text-midnight"
           >
             <Plus size={16} />
           </button>
@@ -109,7 +109,7 @@ export function Column({ stage, label, cards, totals, largestValue, onAdd }: Pro
       <div
         ref={scrollRef}
         data-testid={`column-${stage}`}
-        className={`min-h-0 flex-1 overflow-y-auto rounded-b-panel px-2.5 transition-colors duration-150 ${over ? 'bg-cerulean/5' : ''}`}
+        className={`column-scroll min-h-0 flex-1 overflow-y-auto rounded-b-panel px-2.5 transition-colors duration-150 ${over ? 'bg-cerulean/5' : ''}`}
       >
         {cards.length === 0 ? (
           <p className="py-6 text-center text-[13px] text-muted">No deals</p>

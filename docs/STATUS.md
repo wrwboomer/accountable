@@ -35,6 +35,11 @@
   - Checked in a fresh clone of the repo: `npm run dev` installed everything and started from nothing; Ctrl+C stopped both servers; a change was still there after a restart; with the app running, `npm run seed` changed nothing when answered `no` and restored the sample data when answered `YES`; a second `npm run dev` refused the busy port.
   - Checked in Chrome with the network blocked: every screen loads with no request leaving the computer, the three brand fonts come from the app, and with reduced motion turned on, transitions stop.
 
+- Compared with mockup B in Chrome at 1440 × 900 and fixed two things:
+  - Scrolling past the end of the dashboard scrolled the whole window, taking the top bar with it and showing blank space below. Hidden screen-reader labels in Recent activity were placed outside the scrolling area. They now stay inside it, and `e2e/layout.spec.ts` checks that no screen lets the window scroll.
+  - On computers whose scrollbars take up room (Windows, Linux, and Macs set to always show them), each scrolling pipeline column's scrollbar made its cards 15 px narrower than the mockup's, so most contact names were cut off. Columns now use a thin scrollbar in their right padding, and every column's cards are the mockup's width. The column's "+" button also has the mockup's gray square.
+  - Differences left as they are: the stage values and monthly figures differ from the mockup's (the spec sets only the totals and counts), the top bar shows a plain wordmark and a gear icon as the spec says, and Recent activity says "Yesterday" for the day before.
+
 ## Still to check by hand
 
 These need a person or another computer, and are what's left before the MVP is called done (TS-4):

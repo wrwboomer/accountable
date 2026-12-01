@@ -18,7 +18,7 @@ function Layout() {
     <TooltipProvider delayDuration={300}>
       <div className="flex h-full min-w-[1280px] flex-col">
         <TopBar />
-        <main className="min-h-0 flex-1 overflow-y-auto px-8 py-7">
+        <main className="relative min-h-0 flex-1 overflow-y-auto px-8 py-7">
           <Outlet />
         </main>
       </div>

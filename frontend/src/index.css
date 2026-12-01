@@ -92,6 +92,17 @@
   }
 }
 
+/* Pipeline columns scroll with a thin scrollbar. Where scrollbars take up room (main.tsx), it
+   sits in the column's right padding, so the cards stay as wide as in the mockup and every
+   column's cards are the same width, scrolling or not. */
+.column-scroll {
+  scrollbar-width: thin;
+}
+.scrollbars-take-room .column-scroll {
+  scrollbar-gutter: stable;
+  padding-right: 0;
+}
+
 /* The calendar picker in the brand's colors. */
 .accountable-calendar {
   --rdp-accent-color: var(--color-cerulean-strong);
