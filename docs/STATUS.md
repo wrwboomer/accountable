@@ -56,6 +56,8 @@
 
 - Harness: docs reorganized for future changes. The MVP's intent and plan are in `docs/changes/mvp/`. `docs/spec.md` now describes the whole product by itself, with the problem statement, the kinds of record and what's out of scope, and it matches the app where the build had settled details differently (such as chart parts with no deals not being links). Every requirement keeps its ID. `AGENTS.md` sends agents to the spec first and only to the current change's folder, and `docs/REVIEW.md` flags code the spec doesn't describe. No code changed.
 
+- Harness: coding standards in `docs/STANDARDS.md`. `AGENTS.md` points to them and `docs/REVIEW.md` checks changes against them. No code changed.
+
 ## Known issues
 
 Found in the same review and still open. None of them blocks the merge under `docs/REVIEW.md`.
