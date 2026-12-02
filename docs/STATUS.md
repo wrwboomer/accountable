@@ -2,12 +2,12 @@
 
 ## Done
 
-- Plan: `docs/intent.md` agreed, with the rules for deleting linked records, required links, stage probabilities, won and lost deals, timelines, follow-ups, sample data, scale and browser support.
+- Plan: `docs/changes/mvp/intent.md` agreed, with the rules for deleting linked records, required links, stage probabilities, won and lost deals, timelines, follow-ups, sample data, scale and browser support.
 - Design: `docs/spec.md` written, with the data model, business rules, API, screens, visual design, sample data, performance targets and tests. Its Decisions section settles the open points in the intent and the brand.
 - Design: three mockups of the dashboard and pipeline in `docs/mockups/` (Option A: Calm, Option B: Midnight band, Option C: Workspace), each with a screenshot beside it. They share the sample data in `docs/mockups/shared.js`.
 - Design: Option B (Midnight band) chosen and recorded in `docs/spec.md`, with its won and lost chart (won above the line, lost below), a flowing sales funnel, and dashboard drill-down into a filtered Deals table (Decision 12).
-- Build: `docs/plan.md` written, with the files that change, nine phases of work, the risks, and the proof (unit, end-to-end and by-hand checks mapped to each success criterion).
-- Build: every requirement in `docs/spec.md` has an ID (96 in all). Each phase in `docs/plan.md` lists the IDs it delivers, and a table at the end of the plan traces every ID to its phases and the tests that prove it.
+- Build: `docs/changes/mvp/plan.md` written, with the files that change, nine phases of work, the risks, and the proof (unit, end-to-end and by-hand checks mapped to each success criterion).
+- Build: every requirement in `docs/spec.md` has an ID (96 in all). Each phase in `docs/changes/mvp/plan.md` lists the IDs it delivers, and a table at the end of the plan traces every ID to its phases and the tests that prove it.
 
 - Build Phase 1: project skeleton and the three commands. `npm run dev` checks Node and uv, installs packages when needed, refuses a busy port, starts both servers, prints the address and opens the browser, and Ctrl+C stops both. `npm test` runs the frontend type check and Vitest, pytest, and Playwright in the installed Chrome. The backend's test client uses `httpx2`, the successor to HTTPX that Starlette now asks for.
 
@@ -54,6 +54,8 @@
   - Clicking a stage still opens every deal that reached it, and its tooltip says that includes the deals that moved on.
   - Tests: `test_funnel.py`, `funnelLayout.test.ts`, `drilldown.test.ts`, `FilterChips.test.tsx`, `dashboard.spec.ts`, `drilldown.spec.ts`.
 
+- Harness: docs reorganized for future changes. The MVP's intent and plan are in `docs/changes/mvp/`. `docs/spec.md` now describes the whole product by itself, with the problem statement, the kinds of record and what's out of scope, and it matches the app where the build had settled details differently (such as chart parts with no deals not being links). Every requirement keeps its ID. `AGENTS.md` sends agents to the spec first and only to the current change's folder, and `docs/REVIEW.md` flags code the spec doesn't describe. No code changed.
+
 ## Known issues
 
 Found in the same review and still open. None of them blocks the merge under `docs/REVIEW.md`.
@@ -76,10 +78,9 @@ Security:
 
 Differences from the spec and plan:
 
-- SCR-27: months, bars and funnel stages with no deals aren't links. This was a deliberate choice (Phase 8 above), but the spec still says every chart part opens the Deals table.
 - SCR-13: a column isn't tinted while a card is reordered within it. The tint starts only when a card enters a column, and a drag that starts in the column never enters it.
 - Decision 11: a new activity's "When" (`ActivityForm.tsx`) and Recent activity's "2 hours ago" times use the browser's clock instead of the backend's today. This shows only when `ACCOUNTABLE_TODAY` is set.
-- TS-3: `e2e/fixtures.ts` lets the browser's 404, 409 and 422 network lines through, while the spec says any console error fails a test. The by-hand console check (criterion 9) will see them, for example after a duplicate organization name.
+- TS-4: the by-hand console check will see the browser's 404, 409 and 422 network lines, for example after a duplicate organization name. The end-to-end tests let those lines through (TS-3).
 - TS-4: the by-hand checks under "Still to check by hand" are still open, so Phase 9's proof isn't complete.
 
 Nits (style and naming, not blocking):
