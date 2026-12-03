@@ -65,8 +65,7 @@ export function SettingsMenu() {
           </>
         }
       >
-        This deletes every organization, contact, deal and activity, including the sample data.
-        This can't be undone.
+        This deletes every organization, contact, deal and activity, including the sample data. This can't be undone.
       </ConfirmDialog>
     </>
   )

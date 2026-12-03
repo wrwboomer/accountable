@@ -19,7 +19,9 @@ export function RecordHeader({
           <h1 className="truncate text-[28px] leading-tight font-semibold">{title}</h1>
           {chips}
         </div>
-        {subtitle && <div className="mt-1 flex flex-wrap items-center gap-x-3 text-[13.5px] text-muted">{subtitle}</div>}
+        {subtitle && (
+          <div className="mt-1 flex flex-wrap items-center gap-x-3 text-[13.5px] text-muted">{subtitle}</div>
+        )}
       </div>
       <div className="flex shrink-0 items-center gap-2">{actions}</div>
     </div>

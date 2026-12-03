@@ -1,6 +1,6 @@
 """The FastAPI app."""
 
-from collections.abc import AsyncIterator
+from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -82,7 +82,7 @@ def create_app(db_path: Path | None = None) -> FastAPI:
     """Builds the app. The database is opened, and created if it's new, when the app starts."""
 
     @asynccontextmanager
-    async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
         engine = db.make_engine(db_path or config.db_path())
         db.init_db(engine)
         app.state.engine = engine
@@ -90,7 +90,7 @@ def create_app(db_path: Path | None = None) -> FastAPI:
         engine.dispose()
 
     app = FastAPI(title="Accountable", lifespan=lifespan)
-    app.add_exception_handler(RequestValidationError, validation_error)
+    app.exception_handler(RequestValidationError)(validation_error)
     for module in (meta, organizations, contacts, deals, activities, pipeline, dashboard, data):
         app.include_router(module.router)
     if config.test_mode():

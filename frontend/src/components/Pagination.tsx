@@ -31,7 +31,8 @@ export function Pagination({ page, pageSize, total, noun, filtered, onPage }: Pr
   const summary = filtered
     ? `${count(first)}–${count(last)} of ${plural(total, noun)} matching these filters`
     : `${count(first)}–${count(last)} of ${count(total)}`
-  const step = 'inline-flex h-8 items-center gap-1 rounded-control px-2.5 text-[13px] font-medium text-midnight hover:bg-midnight/5 disabled:text-mist-muted disabled:hover:bg-transparent'
+  const step =
+    'inline-flex h-8 items-center gap-1 rounded-control px-2.5 text-[13px] font-medium text-midnight hover:bg-midnight/5 disabled:text-mist-muted disabled:hover:bg-transparent'
   return (
     <nav aria-label="Pages" className="flex items-center justify-between border-t border-divider px-5 py-3">
       <p className="tabular text-[13px] text-muted" data-testid="table-summary">

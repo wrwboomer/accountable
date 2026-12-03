@@ -9,6 +9,9 @@ import type { ContactPage, OrganizationListItem, Page, Ref } from '@/lib/types'
 const RESULTS = 20
 const TYPING_PAUSE_MS = 200
 
+/** Puts the cursor in the search box when the list opens. */
+const focusOnMount = (input: HTMLInputElement | null) => input?.focus()
+
 type PickerProps = {
   id?: string
   value: Ref | null
@@ -70,8 +73,9 @@ function RecordPicker({
           type="button"
           disabled={disabled}
           aria-label={`${label}: ${shown}`}
-          aria-invalid={invalid || undefined}
-          className="flex h-9 w-full items-center justify-between gap-2 rounded-control border border-input bg-panel px-3 text-left text-[14px] disabled:bg-card disabled:text-muted aria-[invalid=true]:border-raspberry-strong"
+          data-invalid={invalid || undefined}
+          aria-describedby={invalid && id ? `${id}-error` : undefined}
+          className="flex h-9 w-full items-center justify-between gap-2 rounded-control border border-input bg-panel px-3 text-left text-[14px] disabled:bg-card disabled:text-muted data-[invalid=true]:border-raspberry-strong"
         >
           <span className={`truncate ${value && !disabled ? '' : 'text-mist-muted'}`}>{shown}</span>
           <ChevronDown size={16} className="shrink-0 text-muted" />
@@ -80,7 +84,7 @@ function RecordPicker({
       <PopoverContent className="w-[var(--radix-popover-trigger-width)] p-0">
         <Command shouldFilter={false} label={label}>
           <Command.Input
-            autoFocus
+            ref={focusOnMount}
             value={text}
             onValueChange={setText}
             placeholder={placeholder}
@@ -88,25 +92,28 @@ function RecordPicker({
           />
           <Command.List className="max-h-64 overflow-y-auto p-1">
             {results.isLoading && <Command.Loading>Searching</Command.Loading>}
-            {noneLabel && !q && (
-              <PickerItem label={noneLabel} selected={!value} onSelect={() => choose(null)} muted />
-            )}
-            {results.data?.map((item) => (
-              <PickerItem
-                key={item.id}
-                label={item.name}
-                selected={value?.id === item.id}
-                onSelect={() => choose(item)}
-              />
-            ))}
-            {results.data && results.data.length === 0 && (
-              <p className="px-2.5 py-2 text-[13px] text-muted">No matches</p>
-            )}
+            {noneLabel && !q && <PickerItem label={noneLabel} selected={!value} onSelect={() => choose(null)} muted />}
+            {results.data && <PickerResults items={results.data} selectedId={value?.id} onChoose={choose} />}
           </Command.List>
         </Command>
       </PopoverContent>
     </Popover>
   )
+}
+
+function PickerResults({
+  items,
+  selectedId,
+  onChoose,
+}: {
+  items: Ref[]
+  selectedId: number | undefined
+  onChoose: (item: Ref) => void
+}) {
+  if (items.length === 0) return <p className="px-2.5 py-2 text-[13px] text-muted">No matches</p>
+  return items.map((item) => (
+    <PickerItem key={item.id} label={item.name} selected={selectedId === item.id} onSelect={() => onChoose(item)} />
+  ))
 }
 
 function PickerItem({
@@ -146,9 +153,7 @@ export function OrganizationPicker({
       noneLabel={allowNone ? 'No organization' : undefined}
       search={async (q) =>
         (
-          await api.get<Page<OrganizationListItem>>(
-            withQuery('/api/organizations', { q, page_size: RESULTS }),
-          )
+          await api.get<Page<OrganizationListItem>>(withQuery('/api/organizations', { q, page_size: RESULTS }))
         ).items.map(({ id, name }) => ({ id, name }))
       }
     />

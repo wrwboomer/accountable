@@ -24,16 +24,14 @@ export function Board({ columns, onMove, onAdd }: Props) {
     return autoScrollForElements({ element, canScroll: ({ source }) => isCardData(source.data) })
   }, [])
 
-  const totals = Object.fromEntries(
-    stages.map((s) => [s.id, columnTotals(s.id, columns[s.id] ?? [])]),
-  ) as Record<StageId, ReturnType<typeof columnTotals>>
+  const totals = Object.fromEntries(stages.map((s) => [s.id, columnTotals(s.id, columns[s.id] ?? [])])) as Record<
+    StageId,
+    ReturnType<typeof columnTotals>
+  >
   const largest = Math.max(0, ...Object.values(totals).map((t) => t.value_usd))
 
   return (
-    <div
-      ref={boardRef}
-      className="grid min-h-0 flex-1 grid-cols-[repeat(6,minmax(0,1fr))] gap-3 overflow-x-auto"
-    >
+    <div ref={boardRef} className="grid min-h-0 flex-1 grid-cols-[repeat(6,minmax(0,1fr))] gap-3 overflow-x-auto">
       {stages.map((stage) => (
         <Column
           key={stage.id}

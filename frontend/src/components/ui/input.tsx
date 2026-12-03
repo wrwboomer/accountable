@@ -11,6 +11,10 @@ export function Textarea({ className = '', ...props }: ComponentProps<'textarea'
   return <textarea className={`min-h-24 py-2 ${CONTROL} ${className}`} {...props} />
 }
 
-export function Label({ className = '', ...props }: ComponentProps<'label'>) {
-  return <label className={`text-[13px] font-medium text-midnight ${className}`} {...props} />
+export function Label({ className = '', htmlFor, children, ...props }: ComponentProps<'label'>) {
+  return (
+    <label htmlFor={htmlFor} className={`text-[13px] font-medium text-midnight ${className}`} {...props}>
+      {children}
+    </label>
+  )
 }

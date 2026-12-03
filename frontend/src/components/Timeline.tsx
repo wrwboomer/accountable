@@ -75,11 +75,20 @@ export function Timeline({ scope, id, onLog }: Props) {
         </section>
       ))}
       {timeline.hasNextPage && (
-        <Button variant="secondary" size="sm" onClick={() => timeline.fetchNextPage()} disabled={timeline.isFetchingNextPage}>
+        <Button
+          variant="secondary"
+          size="sm"
+          onClick={() => timeline.fetchNextPage()}
+          disabled={timeline.isFetchingNextPage}
+        >
           Show older
         </Button>
       )}
-      <ActivityForm open={editing !== null} onOpenChange={(open) => !open && setEditing(null)} activity={editing ?? undefined} />
+      <ActivityForm
+        open={editing !== null}
+        onOpenChange={(open) => !open && setEditing(null)}
+        activity={editing ?? undefined}
+      />
       <DeleteDialog target={deleting} onClose={() => setDeleting(null)} />
     </div>
   )
@@ -187,9 +196,7 @@ export function TimelineEntry({
               <MenuItem onSelect={() => onEdit(editable)}>Edit</MenuItem>
               <MenuItem
                 danger
-                onSelect={() =>
-                  onDelete({ kind: 'activity', id: entry.id, type: activity.type, occurredAt: entry.at })
-                }
+                onSelect={() => onDelete({ kind: 'activity', id: entry.id, type: activity.type, occurredAt: entry.at })}
               >
                 Delete
               </MenuItem>

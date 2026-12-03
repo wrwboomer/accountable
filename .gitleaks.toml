@@ -1,0 +1,13 @@
+# gitleaks' own rules, plus the places it doesn't need to look. .env is git-ignored, and it's where
+# this computer's own keys belong. The folders hold installed packages and generated files.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Git-ignored: the local .env file, installed packages and generated files"
+paths = [
+  '''(^|/)\.env$''',
+  '''(^|/)node_modules/''',
+  '''(^|/)\.venv/''',
+  '''(^|/)(test-results|coverage|__pycache__|\.ruff_cache|\.pytest_cache)/''',
+]

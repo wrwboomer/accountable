@@ -3,7 +3,7 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, HTTPException, Query
 from fastapi.encoders import jsonable_encoder
 
-from backend import db
+from backend import db, records
 from backend.repos import organizations as repo
 from backend.repos import timeline as timeline_repo
 from backend.schemas import OrganizationIn, OrganizationPatch
@@ -20,7 +20,7 @@ def create_organization(body: OrganizationIn, engine: db.EngineDep) -> dict:
         if repo.name_taken(conn, body.name):
             raise HTTPException(422, NAME_TAKEN)
         org_id = repo.create(conn, body.model_dump())
-        return repo.detail(conn, org_id)
+        return records.found(repo.detail(conn, org_id))
 
 
 @router.get("/api/organizations/{org_id}")
@@ -41,7 +41,7 @@ def update_organization(org_id: int, body: OrganizationPatch, engine: db.EngineD
         if "name" in values and repo.name_taken(conn, values["name"], exclude_id=org_id):
             raise HTTPException(422, NAME_TAKEN)
         repo.update(conn, org_id, values)
-        return repo.detail(conn, org_id)
+        return records.found(repo.detail(conn, org_id))
 
 
 @router.get("/api/organizations/{org_id}/delete-check")
@@ -74,7 +74,7 @@ def delete_organization(org_id: int, engine: db.EngineDep) -> None:
 def list_organizations(
     engine: db.EngineDep,
     q: str | None = None,
-    sort: Literal[*repo.SORTS] = "name",
+    sort: repo.Sort = "name",
     dir: Literal["asc", "desc"] = "asc",
     page: Annotated[int, Query(ge=1)] = 1,
     page_size: Annotated[int, Query(ge=1, le=100)] = 25,

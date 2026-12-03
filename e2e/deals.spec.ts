@@ -25,7 +25,9 @@ test('add, search, sort, edit and delete deals', async ({ page }) => {
   await expect(added).toBeVisible()
 
   await added.getByRole('button', { name: 'Edit Turboprop fleet review' }).click()
-  await dialog(page).getByLabel(/Probability/).fill('60')
+  await dialog(page)
+    .getByLabel(/Probability/)
+    .fill('60')
   await dialog(page).getByRole('button', { name: 'Save changes' }).click()
   await expectToast(page, 'Deal saved.')
   await expect(added).toContainText('$144,000')

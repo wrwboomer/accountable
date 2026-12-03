@@ -7,11 +7,12 @@ use the fictional 555-0100 to 555-0199 range.
 """
 
 import random
+from collections.abc import Sequence
 from datetime import UTC, date, datetime, time, timedelta
 
 import sqlalchemy as sa
 
-from backend import config, rules
+from backend import config, records, rules
 from backend.tables import activities, changes, contacts, deals, organizations
 
 SEED = 20261130
@@ -615,205 +616,244 @@ def _at(day: date, hour: int, minute: int = 0) -> datetime:
     return datetime.combine(day, time(hour, minute)).astimezone().astimezone(UTC)
 
 
-def load(conn: sa.Connection) -> None:
-    """Writes the sample data. The record tables must be empty."""
-    rng = random.Random(SEED)
-    today = config.today()
-    now = config.now()
+class _Loader:
+    """Writes each kind of record in turn. The order matters: every random choice comes from one
+    seeded generator, so changing the order changes the data."""
 
-    def days(offset: int) -> date:
-        return today + timedelta(days=offset)
+    def __init__(self, conn: sa.Connection) -> None:
+        self.conn = conn
+        self.rng = random.Random(SEED)
+        self.today = config.today()
+        self.now = config.now()
+        self.org_ids: dict[str, int] = {}
+        self.contact_ids: dict[str, int] = {}
+        self.first_names: dict[str, str] = {}
+        self.deal_ids: dict[str, int] = {}
+        self.deal_rows: dict[str, dict] = {}
 
-    def business_time(day: date) -> datetime:
-        stamp = _at(day, rng.randint(8, 16), rng.choice([0, 15, 30, 45]))
-        return min(stamp, now - timedelta(minutes=30))
+    def days(self, offset: int) -> date:
+        return self.today + timedelta(days=offset)
 
-    # Organizations, created a year or two ago.
-    org_ids: dict[str, int] = {}
-    for key, name, industry, domain, notes in ORGANIZATIONS:
-        created = business_time(days(-rng.randint(380, 700)))
-        org_ids[key] = conn.execute(
-            organizations.insert().values(
-                name=name,
-                industry=industry,
-                website=f"https://www.{domain}.example",
-                notes=notes,
-                created_at=created,
-                updated_at=created,
+    def business_time(self, day: date) -> datetime:
+        stamp = _at(day, self.rng.randint(8, 16), self.rng.choice([0, 15, 30, 45]))
+        return min(stamp, self.now - timedelta(minutes=30))
+
+    def organizations(self) -> None:
+        """Created a year or two ago."""
+        for key, name, industry, domain, notes in ORGANIZATIONS:
+            created = self.business_time(self.days(-self.rng.randint(380, 700)))
+            self.org_ids[key] = records.new_id(
+                self.conn.execute(
+                    organizations.insert().values(
+                        name=name,
+                        industry=industry,
+                        website=f"https://www.{domain}.example",
+                        notes=notes,
+                        created_at=created,
+                        updated_at=created,
+                    )
+                )
             )
-        ).inserted_primary_key[0]
 
-    # Contacts.
-    contact_ids: dict[str, int] = {}
-    first_names: dict[str, str] = {}
-    domains = {key: domain for key, _, _, domain, _ in ORGANIZATIONS}
-    for index, (key, name, title, org_key, status) in enumerate(CONTACTS):
-        first, last = name.split(" ", 1)
-        email_domain = f"{domains[org_key]}.example" if org_key else "mail.example"
-        email = f"{first}.{last}".lower().replace("'", "") + f"@{email_domain}"
-        area_code = 200 + rng.randint(1, 79) * 10 + rng.randint(1, 9)
-        created = business_time(days(-rng.randint(200, 600)))
-        contact_ids[key] = conn.execute(
-            contacts.insert().values(
-                name=name,
-                job_title=title,
-                email=email,
-                phone=f"+1 {area_code}-555-{100 + index:04d}",
-                organization_id=org_ids[org_key] if org_key else None,
-                status=status,
-                created_at=created,
-                updated_at=created,
+    def contacts(self) -> None:
+        domains = {key: domain for key, _, _, domain, _ in ORGANIZATIONS}
+        for index, (key, name, title, org_key, status) in enumerate(CONTACTS):
+            first, last = name.split(" ", 1)
+            email_domain = f"{domains[org_key]}.example" if org_key else "mail.example"
+            email = f"{first}.{last}".lower().replace("'", "") + f"@{email_domain}"
+            area_code = 200 + self.rng.randint(1, 79) * 10 + self.rng.randint(1, 9)
+            created = self.business_time(self.days(-self.rng.randint(200, 600)))
+            self.contact_ids[key] = records.new_id(
+                self.conn.execute(
+                    contacts.insert().values(
+                        name=name,
+                        job_title=title,
+                        email=email,
+                        phone=f"+1 {area_code}-555-{100 + index:04d}",
+                        organization_id=self.org_ids[org_key] if org_key else None,
+                        status=status,
+                        created_at=created,
+                        updated_at=created,
+                    )
+                )
             )
-        ).inserted_primary_key[0]
-        first_names[key] = first
+            self.first_names[key] = first
 
-    # Deals, with their stage histories.
-    deal_ids: dict[str, int] = {}
-    deal_rows: dict[str, dict] = {}
-    for key, name, org_key, contact_key, path, value, close_offset, probability, _ in DEALS:
-        stage = path[-1]
-        is_closed = stage in rules.CLOSED_STAGES
-        close_date = days(close_offset)
-        if is_closed:
-            created_day = days(close_offset - rng.randint(45, 110))
-            history_end = close_date
-            saved_date = close_date + timedelta(days=rng.randint(-10, 25))
-        else:
-            created_day = days(-rng.randint(25, 150))
-            history_end = days(-rng.randint(1, 8))
-            saved_date = None
-        created = business_time(created_day)
-        deal_ids[key] = conn.execute(
-            deals.insert().values(
-                name=name,
-                organization_id=org_ids[org_key],
-                contact_id=contact_ids[contact_key] if contact_key else None,
-                stage=stage,
-                value_usd=value,
-                probability_pct=probability
-                if probability is not None
-                else rules.USUAL_PROBABILITY[stage],
-                close_date=close_date,
-                saved_expected_close_date=saved_date,
-                position=0,
-                created_at=created,
-                updated_at=created,
+    def deals(self) -> None:
+        """Deals, with their stage histories."""
+        for key, name, org_key, contact_key, path, value, close_offset, probability, _ in DEALS:
+            stage = path[-1]
+            is_closed = stage in rules.CLOSED_STAGES
+            close_date = self.days(close_offset)
+            if is_closed:
+                created_day = self.days(close_offset - self.rng.randint(45, 110))
+                history_end = close_date
+                saved_date = close_date + timedelta(days=self.rng.randint(-10, 25))
+            else:
+                created_day = self.days(-self.rng.randint(25, 150))
+                history_end = self.days(-self.rng.randint(1, 8))
+                saved_date = None
+            created = self.business_time(created_day)
+            self.deal_ids[key] = records.new_id(
+                self.conn.execute(
+                    deals.insert().values(
+                        name=name,
+                        organization_id=self.org_ids[org_key],
+                        contact_id=self.contact_ids[contact_key] if contact_key else None,
+                        stage=stage,
+                        value_usd=value,
+                        probability_pct=probability
+                        if probability is not None
+                        else rules.USUAL_PROBABILITY[stage],
+                        close_date=close_date,
+                        saved_expected_close_date=saved_date,
+                        position=0,
+                        created_at=created,
+                        updated_at=created,
+                    )
+                )
             )
-        ).inserted_primary_key[0]
-        deal_rows[key] = {
-            "created": created_day,
-            "end": history_end,
-            "stage": stage,
-            "close": close_date,
-        }
+            self.deal_rows[key] = {
+                "created": created_day,
+                "end": history_end,
+                "stage": stage,
+                "close": close_date,
+            }
+            self.stage_changes(self.deal_ids[key], path, created_day, history_end)
 
-        # Stage changes, spread evenly between creation and the last change.
+    def stage_changes(
+        self, deal_id: int, path: Sequence[str], created_day: date, history_end: date
+    ) -> None:
+        """Spread evenly between creation and the last change."""
         steps = list(zip(path, path[1:], strict=False))
         span = (history_end - created_day).days
         for step, (from_stage, to_stage) in enumerate(steps, start=1):
             change_day = created_day + timedelta(days=round(span * step / len(steps)))
-            changed_at = business_time(change_day)
-            conn.execute(
+            changed_at = self.business_time(change_day)
+            self.conn.execute(
                 changes.insert().values(
                     kind="stage",
-                    deal_id=deal_ids[key],
+                    deal_id=deal_id,
                     from_value=from_stage,
                     to_value=to_stage,
                     changed_at=changed_at,
                 )
             )
-            conn.execute(
-                deals.update().where(deals.c.id == deal_ids[key]).values(updated_at=changed_at)
+            self.conn.execute(
+                deals.update().where(deals.c.id == deal_id).values(updated_at=changed_at)
             )
 
-    # Card positions: open columns by close date, Won and Lost with the newest first.
-    for stage in rules.STAGE_IDS:
-        keys = [d[0] for d in DEALS if d[4][-1] == stage]
-        keys.sort(key=lambda k: deal_rows[k]["close"], reverse=stage in rules.CLOSED_STAGES)
-        for position, key in enumerate(keys):
-            conn.execute(
-                deals.update().where(deals.c.id == deal_ids[key]).values(position=position)
+    def card_positions(self) -> None:
+        """Open columns by close date, Won and Lost with the newest first."""
+        for stage in rules.STAGE_IDS:
+            keys = [d[0] for d in DEALS if d[4][-1] == stage]
+            keys.sort(
+                key=lambda k: self.deal_rows[k]["close"], reverse=stage in rules.CLOSED_STAGES
             )
-
-    # Status changes.
-    for contact_key, from_status, to_status, days_ago in STATUS_CHANGES:
-        conn.execute(
-            changes.insert().values(
-                kind="status",
-                contact_id=contact_ids[contact_key],
-                from_value=from_status,
-                to_value=to_status,
-                changed_at=business_time(days(-days_ago)),
-            )
-        )
-
-    # Activities: 45 on deals and 35 on contacts, then types and follow-ups shared out.
-    deal_contact = {d[0]: d[3] for d in DEALS}
-    deal_names = {d[0]: d[1] for d in DEALS}
-    slots: list[dict] = []
-    for key, *_rest, count in DEALS:
-        slots += [{"deal": key} for _ in range(count)]
-    for key, count in CONTACT_ACTIVITIES:
-        slots += [{"contact": key} for _ in range(count)]
-    types = ["call"] * 30 + ["email"] * 25 + ["note"] * 25
-    rng.shuffle(types)
-    for slot, activity_type in zip(slots, types, strict=True):
-        slot["type"] = activity_type
-
-    def is_open_deal(slot: dict) -> bool:
-        return "deal" in slot and deal_rows[slot["deal"]]["stage"] not in rules.CLOSED_STAGES
-
-    # Follow-ups that are still due go on open deals and on contacts.
-    candidates = [i for i, s in enumerate(slots) if is_open_deal(s) or "contact" in s]
-    rng.shuffle(candidates)
-    due_dates = OVERDUE_FOLLOW_UPS + UPCOMING_FOLLOW_UPS + LATER_FOLLOW_UPS
-    for index, offset in zip(candidates, due_dates, strict=False):
-        slots[index]["follow_up"] = days(offset)
-    done_candidates = [i for i in candidates[len(due_dates) :]]
-    for index in done_candidates[:DONE_FOLLOW_UP_COUNT]:
-        slots[index]["follow_up"] = days(-rng.randint(5, 150))
-        slots[index]["done"] = True
-
-    # Two activities happened earlier today, so Recent activity has a Today group.
-    plain = [i for i, s in enumerate(slots) if "follow_up" not in s and is_open_deal(s)]
-    for index, hours_ago in zip(plain[:2], [2, 5], strict=True):
-        slots[index]["occurred"] = now - timedelta(hours=hours_ago, minutes=rng.randint(0, 50))
-
-    for slot in slots:
-        if "occurred" not in slot:
-            if "follow_up" in slot:
-                latest = min(slot["follow_up"], today)
-                day = latest - timedelta(
-                    days=rng.randint(2, 10) if latest < today else rng.randint(0, 6)
+            for position, key in enumerate(keys):
+                self.conn.execute(
+                    deals.update().where(deals.c.id == self.deal_ids[key]).values(position=position)
                 )
-            elif "deal" in slot:
-                row = deal_rows[slot["deal"]]
-                earliest = max(row["created"], days(-ACTIVITY_DAYS))
-                latest = min(row["close"], today) if row["stage"] in rules.CLOSED_STAGES else today
-                day = earliest + timedelta(days=rng.randint(0, max(0, (latest - earliest).days)))
-            else:
-                day = days(-rng.randint(1, ACTIVITY_DAYS))
-            slot["occurred"] = business_time(max(day, days(-ACTIVITY_DAYS)))
 
-        if "deal" in slot:
-            contact_key = deal_contact[slot["deal"]]
-            first = first_names[contact_key] if contact_key else "the client"
-            text = rng.choice(DEAL_TEXT[slot["type"]])
-            description = text.format(first=first, deal=deal_names[slot["deal"]].lower())
-        else:
-            text = rng.choice(CONTACT_TEXT[slot["type"]])
-            description = text.format(first=first_names[slot["contact"]])
-        description = description[0].upper() + description[1:]
-        conn.execute(
-            activities.insert().values(
-                type=slot["type"],
-                deal_id=deal_ids[slot["deal"]] if "deal" in slot else None,
-                contact_id=contact_ids[slot["contact"]] if "contact" in slot else None,
-                description=description,
-                occurred_at=slot["occurred"],
-                follow_up_date=slot.get("follow_up"),
-                follow_up_done=slot.get("done", False),
-                created_at=slot["occurred"],
-                updated_at=slot["occurred"],
+    def status_changes(self) -> None:
+        for contact_key, from_status, to_status, days_ago in STATUS_CHANGES:
+            self.conn.execute(
+                changes.insert().values(
+                    kind="status",
+                    contact_id=self.contact_ids[contact_key],
+                    from_value=from_status,
+                    to_value=to_status,
+                    changed_at=self.business_time(self.days(-days_ago)),
+                )
             )
-        )
+
+    def is_open_deal(self, slot: dict) -> bool:
+        return "deal" in slot and self.deal_rows[slot["deal"]]["stage"] not in rules.CLOSED_STAGES
+
+    def activity_slots(self) -> list[dict]:
+        """45 on deals and 35 on contacts, then types and follow-ups shared out."""
+        slots: list[dict] = []
+        for key, *_rest, count in DEALS:
+            slots += [{"deal": key} for _ in range(count)]
+        for key, count in CONTACT_ACTIVITIES:
+            slots += [{"contact": key} for _ in range(count)]
+        types = ["call"] * 30 + ["email"] * 25 + ["note"] * 25
+        self.rng.shuffle(types)
+        for slot, activity_type in zip(slots, types, strict=True):
+            slot["type"] = activity_type
+
+        # Follow-ups that are still due go on open deals and on contacts.
+        candidates = [i for i, s in enumerate(slots) if self.is_open_deal(s) or "contact" in s]
+        self.rng.shuffle(candidates)
+        due_dates = OVERDUE_FOLLOW_UPS + UPCOMING_FOLLOW_UPS + LATER_FOLLOW_UPS
+        for index, offset in zip(candidates, due_dates, strict=False):
+            slots[index]["follow_up"] = self.days(offset)
+        done_candidates = [i for i in candidates[len(due_dates) :]]
+        for index in done_candidates[:DONE_FOLLOW_UP_COUNT]:
+            slots[index]["follow_up"] = self.days(-self.rng.randint(5, 150))
+            slots[index]["done"] = True
+
+        # Two activities happened earlier today, so Recent activity has a Today group.
+        plain = [i for i, s in enumerate(slots) if "follow_up" not in s and self.is_open_deal(s)]
+        for index, hours_ago in zip(plain[:2], [2, 5], strict=True):
+            slots[index]["occurred"] = self.now - timedelta(
+                hours=hours_ago, minutes=self.rng.randint(0, 50)
+            )
+        return slots
+
+    def activity_day(self, slot: dict) -> date:
+        """A day that fits the activity's follow-up, or its deal's dates."""
+        if "follow_up" in slot:
+            latest = min(slot["follow_up"], self.today)
+            return latest - timedelta(
+                days=self.rng.randint(2, 10) if latest < self.today else self.rng.randint(0, 6)
+            )
+        if "deal" in slot:
+            row = self.deal_rows[slot["deal"]]
+            earliest = max(row["created"], self.days(-ACTIVITY_DAYS))
+            closed = row["stage"] in rules.CLOSED_STAGES
+            latest = min(row["close"], self.today) if closed else self.today
+            return earliest + timedelta(days=self.rng.randint(0, max(0, (latest - earliest).days)))
+        return self.days(-self.rng.randint(1, ACTIVITY_DAYS))
+
+    def activity_text(self, slot: dict) -> str:
+        if "deal" in slot:
+            _, deal_name, _, contact_key, *_rest = next(d for d in DEALS if d[0] == slot["deal"])
+            first = self.first_names[contact_key] if contact_key else "the client"
+            text = self.rng.choice(DEAL_TEXT[slot["type"]])
+            description = text.format(first=first, deal=deal_name.lower())
+        else:
+            text = self.rng.choice(CONTACT_TEXT[slot["type"]])
+            description = text.format(first=self.first_names[slot["contact"]])
+        return description[0].upper() + description[1:]
+
+    def activities(self) -> None:
+        for slot in self.activity_slots():
+            if "occurred" not in slot:
+                day = self.activity_day(slot)
+                slot["occurred"] = self.business_time(max(day, self.days(-ACTIVITY_DAYS)))
+            description = self.activity_text(slot)
+            self.conn.execute(
+                activities.insert().values(
+                    type=slot["type"],
+                    deal_id=self.deal_ids[slot["deal"]] if "deal" in slot else None,
+                    contact_id=self.contact_ids[slot["contact"]] if "contact" in slot else None,
+                    description=description,
+                    occurred_at=slot["occurred"],
+                    follow_up_date=slot.get("follow_up"),
+                    follow_up_done=slot.get("done", False),
+                    created_at=slot["occurred"],
+                    updated_at=slot["occurred"],
+                )
+            )
+
+
+def load(conn: sa.Connection) -> None:
+    """Writes the sample data. The record tables must be empty."""
+    loader = _Loader(conn)
+    loader.organizations()
+    loader.contacts()
+    loader.deals()
+    loader.card_positions()
+    loader.status_changes()
+    loader.activities()

@@ -38,8 +38,6 @@ test('removing one chip, and Clear filters', async () => {
 })
 
 test('nothing shows with no filters', () => {
-  const { container } = render(
-    <FilterChips filters={{}} stageLabel={label} onRemove={() => {}} onClear={() => {}} />,
-  )
+  const { container } = render(<FilterChips filters={{}} stageLabel={label} onRemove={() => {}} onClear={() => {}} />)
   expect(container).toBeEmptyDOMElement()
 })

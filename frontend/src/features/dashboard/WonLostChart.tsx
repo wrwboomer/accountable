@@ -119,7 +119,13 @@ export function WonLostChart({
               <ReferenceArea x1={activeMonth.month} x2={activeMonth.month} fill={MONTH_SHADE} fillOpacity={1} />
             )}
             <Bar dataKey="won" stackId="month" fill={COLORS.seaGreen} radius={[2, 2, 0, 0]} isAnimationActive={false} />
-            <Bar dataKey="lost" stackId="month" fill={COLORS.lostGray} radius={[2, 2, 0, 0]} isAnimationActive={false} />
+            <Bar
+              dataKey="lost"
+              stackId="month"
+              fill={COLORS.lostGray}
+              radius={[2, 2, 0, 0]}
+              isAnimationActive={false}
+            />
             <ReferenceLine y={0} stroke={BASELINE} strokeWidth={1.5} />
             <ReportGeometry
               categories={months.map((m) => m.month)}

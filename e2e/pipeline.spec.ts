@@ -44,10 +44,12 @@ test.describe('dragging on long, virtualized columns', () => {
       .locator(`[data-deal-id="${source}"]`)
       .dragTo(page.locator(`[data-deal-id="${target}"]`), { targetPosition: { x: 40, y: 6 } })
 
-    await expect.poll(async () => {
-      const order = await serverOrder(request, 'new')
-      return order.indexOf(target) - order.indexOf(source)
-    }).toBe(1)
+    await expect
+      .poll(async () => {
+        const order = await serverOrder(request, 'new')
+        return order.indexOf(target) - order.indexOf(source)
+      })
+      .toBe(1)
     const after = await visibleCards(column)
     expect(after.indexOf(target) - after.indexOf(source)).toBe(1)
   })
@@ -63,16 +65,16 @@ test.describe('dragging on long, virtualized columns', () => {
     const source = (await visibleCards(from))[1]
     const target = (await visibleCards(to))[1]
     const targetBox = (await page.locator(`[data-deal-id="${target}"]`).boundingBox())!
-    await page
-      .locator(`[data-deal-id="${source}"]`)
-      .dragTo(page.locator(`[data-deal-id="${target}"]`), {
-        targetPosition: { x: 40, y: targetBox.height - 6 },
-      })
+    await page.locator(`[data-deal-id="${source}"]`).dragTo(page.locator(`[data-deal-id="${target}"]`), {
+      targetPosition: { x: 40, y: targetBox.height - 6 },
+    })
 
-    await expect.poll(async () => {
-      const order = await serverOrder(request, 'qualified')
-      return order.indexOf(source) - order.indexOf(target)
-    }).toBe(1)
+    await expect
+      .poll(async () => {
+        const order = await serverOrder(request, 'qualified')
+        return order.indexOf(source) - order.indexOf(target)
+      })
+      .toBe(1)
     expect(await serverOrder(request, 'new')).not.toContain(source)
   })
 })
@@ -242,7 +244,9 @@ test('late cards stand out', async ({ page }) => {
   await expect(card(page, 'Fleet planning study').getByText('Late', { exact: true })).toHaveCount(0)
 })
 
-test('Won sets today as the close date and makes the contact a customer; moving back restores the date', async ({ page }) => {
+test('Won sets today as the close date and makes the contact a customer; moving back restores the date', async ({
+  page,
+}) => {
   await page.goto('/contacts?q=Dana Whitfield')
   await expect(page.getByRole('row').filter({ hasText: 'Dana Whitfield' })).toContainText('Qualified')
 

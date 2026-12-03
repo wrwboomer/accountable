@@ -26,7 +26,9 @@ test('opens on the dashboard, with every section showing the sample data', async
   await expectFigure(page, /^Expected revenue/, '$1,162,250', 'Weighted by probability')
   await expectFigure(page, /^Win rate/, '63%', '10 won, 6 lost')
   await expect(band(page).getByText('Monthly average $90K')).toBeVisible()
-  await band(page).getByRole('link', { name: /^October 2026: won/ }).hover()
+  await band(page)
+    .getByRole('link', { name: /^October 2026: won/ })
+    .hover()
   await expect(tip(page)).toContainText('October 2026, 2 deals')
   await expect(tip(page)).toContainText('$175,000')
   await expect(tip(page)).toContainText('Click to see these deals')
@@ -52,7 +54,9 @@ test('opens on the dashboard, with every section showing the sample data', async
   // Open pipeline by stage.
   const stages = region(page, 'Open pipeline by stage')
   await expect(stages.getByRole('link', { name: /^New: 5 deals, \$470,000, expected revenue \$54,500/ })).toBeVisible()
-  await expect(stages.getByRole('link', { name: /^Negotiation: 4 deals, \$765,000, expected revenue \$580,250/ })).toBeVisible()
+  await expect(
+    stages.getByRole('link', { name: /^Negotiation: 4 deals, \$765,000, expected revenue \$580,250/ }),
+  ).toBeVisible()
   await expect(stages.getByRole('link', { name: 'Open the pipeline' })).toHaveAttribute('href', '/pipeline')
 
   // Won and lost by month.
@@ -122,7 +126,9 @@ test('a new follow-up shows on the dashboard, and marking one done removes it', 
   await page.goto('/contacts/4')
   await page.getByRole('button', { name: 'Log activity' }).click()
   await dialog(page).getByLabel('Description').fill('Send Dana the draft fleet plan.')
-  await dialog(page).getByRole('button', { name: /^Follow-up date:/ }).click()
+  await dialog(page)
+    .getByRole('button', { name: /^Follow-up date:/ })
+    .click()
   await page.getByRole('button', { name: /November 30th, 2026/ }).click()
   await dialog(page).getByRole('button', { name: 'Log activity' }).click()
   await expectToast(page, 'Activity logged')
@@ -166,7 +172,9 @@ test.describe('with no data', () => {
     await expect(region(page, 'Won and lost by month').getByText('No deals closed in the past 12 months')).toBeVisible()
     await expect(region(page, 'Sales funnel').getByText('No deals have entered the funnel yet.')).toBeVisible()
     await expect(
-      followUps(page).getByText('No follow-ups due. Log an activity on a contact or deal and give it a follow-up date.'),
+      followUps(page).getByText(
+        'No follow-ups due. Log an activity on a contact or deal and give it a follow-up date.',
+      ),
     ).toBeVisible()
     await expect(region(page, 'Recent activity').getByText('Nothing yet.')).toBeVisible()
     // With nothing to show, no chart part is a link.

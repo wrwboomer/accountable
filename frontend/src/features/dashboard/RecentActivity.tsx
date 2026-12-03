@@ -28,10 +28,18 @@ export function RecentActivity({
   function describe(entry: TimelineEntry) {
     if (entry.kind === 'activity') {
       const type = entry.activity.type
-      return { Icon: ACTIVITY_ICONS[type], kind: type[0].toUpperCase() + type.slice(1), text: entry.activity.description }
+      return {
+        Icon: ACTIVITY_ICONS[type],
+        kind: type[0].toUpperCase() + type.slice(1),
+        text: entry.activity.description,
+      }
     }
     if (entry.kind === 'stage') {
-      return { Icon: ArrowRight, kind: 'Stage change', text: `Moved from ${stageLabel(entry.from)} to ${stageLabel(entry.to)}` }
+      return {
+        Icon: ArrowRight,
+        kind: 'Stage change',
+        text: `Moved from ${stageLabel(entry.from)} to ${stageLabel(entry.to)}`,
+      }
     }
     return {
       Icon: UserCheck,
@@ -74,7 +82,9 @@ export function RecentActivity({
                         </Link>
                       )}
                     </span>
-                    <span className="text-right text-[13px] whitespace-nowrap text-muted">{relativeTime(entry.at, now)}</span>
+                    <span className="text-right text-[13px] whitespace-nowrap text-muted">
+                      {relativeTime(entry.at, now)}
+                    </span>
                   </li>
                 )
               })}

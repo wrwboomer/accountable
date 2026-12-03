@@ -13,7 +13,9 @@ dependencies = [
 dev = [
     "httpx2>=2.17.0",
     "pytest>=9.2.0",
+    "pytest-cov>=7.1.0",
     "ruff>=0.17.6",
+    "ty>=1.0.0",
 ]
 
 [tool.pytest.ini_options]
@@ -26,4 +28,19 @@ target-version = "py312"
 extend-exclude = ["frontend", "e2e", "node_modules", "course", "community_contributions"]
 
 [tool.ruff.lint]
-select = ["E", "F", "I", "UP", "B"]
+select = ["E", "F", "I", "UP", "B", "C901"]
+
+[tool.ruff.lint.mccabe]
+# The most paths one function may have before it has to be split up.
+max-complexity = 15
+
+[tool.ty.src]
+include = ["backend"]
+
+[tool.coverage.run]
+source = ["backend"]
+omit = ["backend/tests/*"]
+
+[tool.coverage.report]
+# npm test fails below this. It was 95% on 2026-12-02.
+fail_under = 80

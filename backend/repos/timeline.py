@@ -3,6 +3,7 @@
 Every timeline is one query over activities, stage changes and status changes, newest first.
 """
 
+from datetime import date
 from typing import Literal
 
 import sqlalchemy as sa
@@ -13,7 +14,7 @@ from backend.tables import UTCDateTime, activities, changes, contacts, deals
 Scope = Literal["deal", "contact", "organization", "all"]
 
 
-def _null(type_: sa.types.TypeEngine) -> sa.ColumnElement:
+def _null(type_: type[sa.types.TypeEngine]) -> sa.ColumnElement:
     return sa.cast(sa.null(), type_)
 
 
@@ -114,7 +115,7 @@ def _entries(scope: Scope, record_id: int | None) -> sa.Subquery:
     return sa.union_all(*parts).subquery()
 
 
-def _entry(row: sa.RowMapping, today) -> dict:
+def _entry(row: sa.RowMapping, today: date) -> dict:
     contact = {"id": row["contact_id"], "name": row["contact_name"]} if row["contact_id"] else None
     deal = {"id": row["deal_id"], "name": row["deal_name"]} if row["deal_id"] else None
     entry = {

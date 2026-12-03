@@ -78,7 +78,7 @@ Not in the product today:
 
 ## Running it
 
-Prerequisites: Node.js 24 or later and uv. The tests also need Google Chrome.
+Prerequisites: Node.js 24 or later and uv. The tests also need Google Chrome, and `npm run check` needs gitleaks.
 
 **[RUN-1] `npm run dev`** runs `scripts/dev.mjs`, a Node script with no dependencies, which:
 
@@ -98,7 +98,7 @@ Type yes to continue:
 
 Typing `yes` (any case) continues. Anything else prints `Cancelled. Nothing was changed.` and exits. `npm run seed -- --yes` skips the question. On success it prints `Done. Accountable now has the sample data. Refresh the browser to see it.` It works whether or not the app is running.
 
-**[RUN-3] `npm test`** runs the frontend type check and unit tests, the backend unit tests and the end-to-end tests. It runs all three even when one fails, prints which passed and which failed, and exits with an error if any test failed. A test left as `.only` fails the run. The end-to-end tests start their own servers on ports 8001 and 5174 with their own database, so they can run while the app is open.
+**[RUN-3] `npm test`** runs the frontend type check and unit tests, the backend unit tests and the end-to-end tests. It runs all three even when one fails, prints which passed and which failed, and exits with an error if any test failed. A test left as `.only` fails the run. The unit tests also fail when they cover too little of the code: less than 80% for the backend, or less than 25% for the frontend (statements, branches, functions and lines). The frontend's pages are covered by the end-to-end tests instead, which don't count toward the figure. The end-to-end tests start their own servers on ports 8001 and 5174 with their own database, so they can run while the app is open.
 
 **[RUN-4] Data file.** The database is `data/accountable.db` at the repo root, and `data/` is git-ignored. The backend creates it and fills it with the sample data the first time it starts. After that it never refills it by itself, even when it's empty.
 
@@ -113,6 +113,15 @@ Typing `yes` (any case) continues. Anything else prints `Cancelled. Nothing was 
 | `ACCOUNTABLE_API_PORT` | `8000` | The backend port the frontend forwards `/api` to. Tests only. |
 
 **[RUN-6]** `docs/STATUS.md` says how to run the app. `README.md` is the course's own guide and stays as it is.
+
+**[RUN-7] `npm run check`** runs every check, even when one fails, prints which passed and which failed, and exits with an error if any failed:
+
+1. gitleaks, over every commit and then over the files on disk. The git-ignored `.env` is allowed. A secret it finds is never printed.
+2. Prettier and ESLint for the frontend, the end-to-end tests and the scripts, with the recommended JavaScript, TypeScript, React Hooks and accessibility rules. No function may have a cyclomatic complexity over 15.
+3. ruff format, ruff check and ty for the backend, with the same complexity limit.
+4. Everything `npm test` runs (RUN-3).
+
+`npm run check:quick` leaves out the end-to-end tests. `npm run format` fixes the formatting.
 
 ## Data model
 
@@ -661,5 +670,7 @@ The targets assume the large data set on a typical laptop.
 | Messages | Sonner |
 | Fonts | `@fontsource` packages for Instrument Sans, Instrument Serif and JetBrains Mono |
 | Backend | FastAPI, Uvicorn, SQLAlchemy Core, Pydantic with email-validator |
-| Tests | Vitest with Testing Library, pytest with HTTPX2 (`httpx2`), Playwright Test |
-| Lint and format | Ruff for Python |
+| Tests | Vitest with Testing Library, pytest with HTTPX2 (`httpx2`), Playwright Test. Coverage with `@vitest/coverage-v8` and pytest-cov |
+| Lint and format | Prettier and ESLint 9 for TypeScript (with typescript-eslint, React Hooks and jsx-a11y rules), Ruff for Python. The repo root has TypeScript 6 for ESLint only, because typescript-eslint doesn't support TypeScript 7 yet |
+| Types | tsc (TypeScript 7) for the frontend, ty for the backend |
+| Secrets | gitleaks, installed on the computer |

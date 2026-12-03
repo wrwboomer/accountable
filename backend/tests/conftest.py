@@ -1,9 +1,11 @@
 """Each test gets its own temporary database and a fixed "today", so tests never touch real data."""
 
 from collections.abc import Iterator
+from typing import cast
 
 import pytest
 import sqlalchemy as sa
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from backend import db
@@ -36,7 +38,7 @@ def empty_client(client: TestClient) -> TestClient:
 
 
 def engine_of(client: TestClient) -> sa.Engine:
-    return client.app.state.engine
+    return cast(FastAPI, client.app).state.engine
 
 
 def count(client: TestClient, table: sa.Table) -> int:

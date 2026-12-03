@@ -29,20 +29,26 @@ test('matches the backend rules for each kind of change', () => {
   expect(fillForStage(open, 'lost', TODAY, usual)).toEqual({ probability_pct: 0, close_date: TODAY })
   expect(fillForStage(won, 'lost', TODAY, usual)).toEqual({ probability_pct: 0, close_date: TODAY })
   expect(fillForStage(won, 'negotiation', TODAY, usual)).toEqual({ probability_pct: 75, close_date: '2027-01-15' })
-  expect(
-    fillForStage({ ...won, saved_expected_close_date: null }, 'proposal', TODAY, usual),
-  ).toEqual({ probability_pct: 50, close_date: '2026-10-05' })
+  expect(fillForStage({ ...won, saved_expected_close_date: null }, 'proposal', TODAY, usual)).toEqual({
+    probability_pct: 50,
+    close_date: '2026-10-05',
+  })
 })
 
 test('between two open stages, the close date in the form stays as the user set it', () => {
   const chosen = { stage: 'proposal' as const, close_date: '2027-01-15' }
-  expect(fillForStage(open, 'negotiation', TODAY, usual, chosen)).toEqual({ probability_pct: 75, close_date: '2027-01-15' })
-  expect(
-    fillForStage(open, 'proposal', TODAY, usual, { stage: 'negotiation', close_date: '2027-01-15' }),
-  ).toEqual({ probability_pct: 40, close_date: '2027-01-15' })
-  expect(
-    fillForStage(null, 'qualified', TODAY, usual, { stage: 'new', close_date: '2027-02-01' }),
-  ).toEqual({ probability_pct: 25, close_date: '2027-02-01' })
+  expect(fillForStage(open, 'negotiation', TODAY, usual, chosen)).toEqual({
+    probability_pct: 75,
+    close_date: '2027-01-15',
+  })
+  expect(fillForStage(open, 'proposal', TODAY, usual, { stage: 'negotiation', close_date: '2027-01-15' })).toEqual({
+    probability_pct: 40,
+    close_date: '2027-01-15',
+  })
+  expect(fillForStage(null, 'qualified', TODAY, usual, { stage: 'new', close_date: '2027-02-01' })).toEqual({
+    probability_pct: 25,
+    close_date: '2027-02-01',
+  })
 })
 
 test('moving into or out of Won and Lost still fills in the close date', () => {

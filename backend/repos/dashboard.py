@@ -1,6 +1,6 @@
 """Every dashboard figure, in one response (SCR-20 to SCR-26)."""
 
-from datetime import timedelta
+from datetime import date, timedelta
 
 import sqlalchemy as sa
 
@@ -64,7 +64,7 @@ def _open_by_stage(conn: sa.Connection) -> list[dict]:
     ]
 
 
-def _funnel(conn: sa.Connection, today) -> list[dict]:
+def _funnel(conn: sa.Connection, today: date) -> list[dict]:
     """Value and count that reached each stage, using the same query as the Deals filters.
 
     Of the deals that went no further than a stage, open_here is those still open and lost_here
@@ -104,7 +104,7 @@ def _funnel(conn: sa.Connection, today) -> list[dict]:
     return funnel
 
 
-def _follow_ups(conn: sa.Connection, today) -> dict:
+def _follow_ups(conn: sa.Connection, today: date) -> dict:
     """Overdue follow-ups oldest first, and those due in the next 7 days soonest first."""
     last_day = today + timedelta(days=rules.UPCOMING_FOLLOW_UP_DAYS)
     rows = conn.execute(
@@ -140,7 +140,9 @@ def _follow_ups(conn: sa.Connection, today) -> dict:
             "contact": {"id": row.contact_id, "name": row.contact_name} if row.contact_id else None,
             "deal": {"id": row.deal_id, "name": row.deal_name} if row.deal_id else None,
         }
-        groups[rules.follow_up_state(row.follow_up_date, False, today)].append(item)
+        state = rules.follow_up_state(row.follow_up_date, False, today)
+        assert state is not None, "the query returns only follow-ups with a date"
+        groups[state].append(item)
     return groups
 
 

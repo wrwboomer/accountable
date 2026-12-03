@@ -2,7 +2,7 @@ from typing import Annotated, Literal
 
 from fastapi import APIRouter, HTTPException, Query
 
-from backend import db
+from backend import db, records
 from backend.repos import contacts as repo
 from backend.repos import organizations as organizations_repo
 from backend.repos import timeline as timeline_repo
@@ -21,7 +21,7 @@ def create_contact(body: ContactIn, engine: db.EngineDep) -> dict:
         if org_id is not None and not organizations_repo.exists(conn, org_id):
             raise HTTPException(422, NO_SUCH_ORGANIZATION)
         contact_id = repo.create(conn, body.model_dump())
-        return repo.detail(conn, contact_id)
+        return records.found(repo.detail(conn, contact_id))
 
 
 @router.get("/api/contacts/{contact_id}")
@@ -44,7 +44,7 @@ def update_contact(contact_id: int, body: ContactPatch, engine: db.EngineDep) ->
         if org_id is not None and not organizations_repo.exists(conn, org_id):
             raise HTTPException(422, NO_SUCH_ORGANIZATION)
         repo.update(conn, contact_id, values)
-        return repo.detail(conn, contact_id)
+        return records.found(repo.detail(conn, contact_id))
 
 
 @router.get("/api/contacts/{contact_id}/delete-check")
@@ -70,7 +70,7 @@ def list_contacts(
     q: str | None = None,
     status: Literal["lead", "qualified", "customer"] | None = None,
     organization_id: int | None = None,
-    sort: Literal[*repo.SORTS] = "name",
+    sort: repo.Sort = "name",
     dir: Literal["asc", "desc"] = "asc",
     page: Annotated[int, Query(ge=1)] = 1,
     page_size: Annotated[int, Query(ge=1, le=100)] = 25,

@@ -1,8 +1,10 @@
 """Reads and writes for contacts, including their status changes."""
 
+from typing import Literal
+
 import sqlalchemy as sa
 
-from backend import config, db, rules
+from backend import config, db, records, rules
 from backend.tables import activities, changes, contacts, deals, organizations
 
 
@@ -14,7 +16,7 @@ def get(conn: sa.Connection, contact_id: int) -> dict | None:
 def create(conn: sa.Connection, values: dict) -> int:
     now = config.now()
     result = conn.execute(contacts.insert().values(**values, created_at=now, updated_at=now))
-    return result.inserted_primary_key[0]
+    return records.new_id(result)
 
 
 def record_status_change(
@@ -33,7 +35,7 @@ def record_status_change(
 
 def update(conn: sa.Connection, contact_id: int, values: dict) -> None:
     """Applies the main-contact rule (Decision 5) and records any status change."""
-    current = get(conn, contact_id)
+    current = records.found(get(conn, contact_id))
     if "organization_id" in values and values["organization_id"] != current["organization_id"]:
         # A main contact must work at the deal's organization, so leaving it ends that role.
         conn.execute(deals.update().where(deals.c.contact_id == contact_id).values(contact_id=None))
@@ -50,7 +52,7 @@ def make_customer(conn: sa.Connection, contact_id: int | None) -> dict | None:
     """On a win, a main contact who isn't a customer becomes one. Returns who changed, if anyone."""
     if contact_id is None:
         return None
-    contact = get(conn, contact_id)
+    contact = records.found(get(conn, contact_id))
     if contact["status"] == "customer":
         return None
     update(conn, contact_id, {"status": "customer"})
@@ -74,7 +76,7 @@ def detail(conn: sa.Connection, contact_id: int) -> dict | None:
                 ).where(organizations.c.id == contact["organization_id"])
             )
             .mappings()
-            .first()
+            .one()
         )
         org = dict(row)
     today = config.today()
@@ -111,7 +113,7 @@ def works_at(conn: sa.Connection, contact_id: int, org_id: int) -> bool:
     return row is not None and row.organization_id == org_id
 
 
-SORTS = ["name", "status", "organization_name", "job_title", "email", "phone"]
+Sort = Literal["name", "status", "organization_name", "job_title", "email", "phone"]
 STATUS_ORDER = {status: index for index, status in enumerate(rules.STATUS_IDS)}
 
 
@@ -120,7 +122,7 @@ def list_page(
     q: str | None,
     status: str | None,
     organization_id: int | None,
-    sort: str,
+    sort: Sort,
     descending: bool,
     page: int,
     page_size: int,
@@ -152,9 +154,12 @@ def list_page(
         base = base.where(contacts.c.organization_id == organization_id)
 
     counted = base.subquery()
-    by_status = dict(
-        conn.execute(sa.select(counted.c.status, sa.func.count()).group_by(counted.c.status)).all()
-    )
+    by_status: dict[str, int] = {
+        row[0]: row[1]
+        for row in conn.execute(
+            sa.select(counted.c.status, sa.func.count()).group_by(counted.c.status)
+        )
+    }
     status_counts = {s: by_status.get(s, 0) for s in rules.STATUS_IDS}
     status_counts["all"] = sum(by_status.values())
 

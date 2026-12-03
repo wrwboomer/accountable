@@ -1,10 +1,12 @@
 """The database connection, and creating the database the first time the app starts."""
 
+import sqlite3
 from pathlib import Path
 from typing import Annotated
 
 import sqlalchemy as sa
 from fastapi import Depends, Request
+from sqlalchemy import event
 
 from backend import sample_data, tables
 
@@ -16,8 +18,8 @@ def make_engine(path: Path) -> sa.Engine:
     engine = sa.create_engine(f"sqlite:///{path}")
 
     # SQLite-specific settings live here and nowhere else (checked by test_portability.py).
-    @sa.event.listens_for(engine, "connect")
-    def _configure(dbapi_connection, _record) -> None:
+    @event.listens_for(engine, "connect")
+    def _configure(dbapi_connection: sqlite3.Connection, _record: object) -> None:
         cursor = dbapi_connection.cursor()
         cursor.execute("PRAGMA foreign_keys = ON")
         cursor.execute("PRAGMA journal_mode = WAL")

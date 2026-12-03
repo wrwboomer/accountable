@@ -1,7 +1,4 @@
-import {
-  draggable,
-  dropTargetForElements,
-} from '@atlaskit/pragmatic-drag-and-drop/adapter/element-adapter'
+import { draggable, dropTargetForElements } from '@atlaskit/pragmatic-drag-and-drop/adapter/element-adapter'
 import { combine } from '@atlaskit/pragmatic-drag-and-drop/utils/combine'
 import { attachClosestEdge } from '@atlaskit/pragmatic-drag-and-drop-hitbox/closest-edge/attach-closest-edge'
 import { extractClosestEdge } from '@atlaskit/pragmatic-drag-and-drop-hitbox/closest-edge/extract-closest-edge'
@@ -33,8 +30,7 @@ export const DealCard = memo(function DealCard({ card }: { card: Card }) {
       dropTargetForElements({
         element,
         canDrop: ({ source }) => isCardData(source.data),
-        getData: ({ input }) =>
-          attachClosestEdge(data, { element, input, allowedEdges: ['top', 'bottom'] }),
+        getData: ({ input }) => attachClosestEdge(data, { element, input, allowedEdges: ['top', 'bottom'] }),
         onDrag: ({ self, source }) => {
           const closest = extractClosestEdge(self.data)
           const same = isCardData(source.data) && source.data.dealId === card.id
@@ -61,9 +57,7 @@ export const DealCard = memo(function DealCard({ card }: { card: Card }) {
         data-deal-id={card.id}
         className={`block rounded-card bg-card px-3 py-2.5 transition-[background-color,box-shadow] duration-150 hover:bg-panel hover:shadow-card-hover hover:ring-1 hover:ring-cerulean ${dragging ? 'opacity-40' : ''}`}
       >
-        <div className="line-clamp-2 text-[13.5px] leading-snug font-semibold text-midnight">
-          {card.name}
-        </div>
+        <div className="line-clamp-2 text-[13.5px] leading-snug font-semibold text-midnight">{card.name}</div>
         <div className="mt-0.5 truncate text-[12.5px] text-muted">{card.organization_name}</div>
         <div className="mt-2 flex items-center gap-2">
           <span className="font-mono text-[13px] font-medium text-midnight">{usd(card.value_usd)}</span>

@@ -118,7 +118,13 @@ export function RevenueChart({ months, wonTotal }: { months: MonthFigures[]; won
             isAnimationActive={false}
           />
           {activeMonth && (
-            <ReferenceDot x={activeMonth.month} y={activeMonth.won_value_usd} r={5} fill={COLORS.seaGreen} stroke="none" />
+            <ReferenceDot
+              x={activeMonth.month}
+              y={activeMonth.won_value_usd}
+              r={5}
+              fill={COLORS.seaGreen}
+              stroke="none"
+            />
           )}
           <ReportGeometry categories={months.map((m) => m.month)} values={values} onChange={setGeometry} />
         </ComposedChart>

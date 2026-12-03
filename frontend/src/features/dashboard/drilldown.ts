@@ -30,8 +30,7 @@ export const drilldown = {
   /** Open deals: New, Qualified, Proposal and Negotiation. Used by Open pipeline and Expected revenue. */
   openDeals: () => dealsAddress({ stage: OPEN_STAGES }),
   /** Won and Lost deals closed in the past 12 months. */
-  winRate: (window: Window) =>
-    dealsAddress({ stage: ['won', 'lost'], close_from: window.start, close_to: window.end }),
+  winRate: (window: Window) => dealsAddress({ stage: ['won', 'lost'], close_from: window.start, close_to: window.end }),
   /** Won or Lost deals closed in one month. */
   month: (month: Pick<MonthFigures, 'start' | 'end'>, stage: 'won' | 'lost') =>
     dealsAddress({ stage: [stage], close_from: month.start, close_to: month.end }),

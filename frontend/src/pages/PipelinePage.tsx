@@ -33,9 +33,12 @@ export function PipelinePage() {
   const [adding, setAdding] = useState<StageId | null>(null)
   const [addingOrg, setAddingOrg] = useState(false)
 
-  useEffect(() => {
-    if (board.data) setColumns(toColumns(board.data))
-  }, [board.data])
+  const [loaded, setLoaded] = useState<BoardData | null>(null)
+  // Follow the board each time it loads. Between loads, moves change the columns on screen.
+  if (board.data && board.data !== loaded) {
+    setLoaded(board.data)
+    setColumns(toColumns(board.data))
+  }
   useEffect(() => {
     columnsRef.current = columns
   }, [columns])
@@ -66,7 +69,13 @@ export function PipelinePage() {
                 : card,
             ),
           }
-          queryClient.setQueryData(keys.pipeline, toBoard(updated, info.stages.map((s) => s.id)))
+          queryClient.setQueryData(
+            keys.pipeline,
+            toBoard(
+              updated,
+              info.stages.map((s) => s.id),
+            ),
+          )
           return updated
         })
         queryClient.invalidateQueries({

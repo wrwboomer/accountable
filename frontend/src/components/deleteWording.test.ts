@@ -10,12 +10,10 @@ import {
 test('organization', () => {
   expect(organizationWording('Bramblewood Air', 4)).toEqual({
     title: 'Delete Bramblewood Air?',
-    sentences: ["Its 4 contacts will be kept, with no organization.", "This can't be undone."],
+    sentences: ['Its 4 contacts will be kept, with no organization.', "This can't be undone."],
     button: 'Delete organization',
   })
-  expect(organizationWording('Acme Air', 1).sentences[0]).toBe(
-    'Its 1 contact will be kept, with no organization.',
-  )
+  expect(organizationWording('Acme Air', 1).sentences[0]).toBe('Its 1 contact will be kept, with no organization.')
   expect(organizationWording('Acme Air', 0).sentences).toEqual(["This can't be undone."])
   expect(organizationBlockedWording('Bramblewood Air', 3)).toBe(
     'Bramblewood Air still has 3 deals. Move each one to another organization or delete it, then you can delete Bramblewood Air.',

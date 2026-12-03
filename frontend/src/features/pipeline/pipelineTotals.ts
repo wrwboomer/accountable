@@ -104,8 +104,6 @@ export function columnDropBefore(
   firstCardId: number | null,
 ): number | null {
   if (pointerY < cardsTop) return firstCardId
-  const below = drawn
-    .filter((card) => (card.top + card.bottom) / 2 > pointerY)
-    .sort((a, b) => a.top - b.top)
+  const below = drawn.filter((card) => (card.top + card.bottom) / 2 > pointerY).sort((a, b) => a.top - b.top)
   return below[0]?.id ?? null
 }

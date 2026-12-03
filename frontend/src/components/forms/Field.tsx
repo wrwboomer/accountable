@@ -36,7 +36,11 @@ export function Field({
       </Label>
       {children}
       {error ? (
-        <p id={`${htmlFor}-error`} role="alert" className="absolute right-0 bottom-0.5 left-0 truncate text-[12.5px] text-raspberry-strong">
+        <p
+          id={`${htmlFor}-error`}
+          role="alert"
+          className="absolute right-0 bottom-0.5 left-0 truncate text-[12.5px] text-raspberry-strong"
+        >
           {error}
         </p>
       ) : (

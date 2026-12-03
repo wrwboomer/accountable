@@ -54,18 +54,20 @@ export function sortChange(state: TableState, column: string): Partial<TableStat
   return { sort: column, dir: 'asc' }
 }
 
+/** Changes part of a table's state, in the address. */
+export type UpdateTable = (change: Partial<TableState>, options?: { replace?: boolean }) => void
+
 export function useTableState(config: TableConfig) {
   const [params, setParams] = useSearchParams()
   const state = readTableState(params, config)
   const update = useCallback(
     (change: Partial<TableState>, options: { replace?: boolean } = {}) => {
-      setParams(
-        (current) => writeTableState(nextTableState(readTableState(current, config), change), config),
-        { replace: options.replace },
-      )
+      setParams((current) => writeTableState(nextTableState(readTableState(current, config), change), config), {
+        replace: options.replace,
+      })
     },
-    // The config is a constant for each table, so it isn't a dependency.
-    [setParams],
+    // The config is a constant for each table, so it never changes.
+    [setParams, config],
   )
   return [state, update] as const
 }

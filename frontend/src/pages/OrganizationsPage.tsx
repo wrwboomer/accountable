@@ -69,7 +69,11 @@ export function OrganizationsPage() {
       />
       <div className="rounded-panel bg-panel">
         {data && data.total === 0 && !state.q ? (
-          <EmptyState headline="No organizations yet" line="Add the companies you do business with." action={addButton} />
+          <EmptyState
+            headline="No organizations yet"
+            line="Add the companies you do business with."
+            action={addButton}
+          />
         ) : (
           <>
             <div className="flex items-center gap-3 px-5 py-4">
@@ -96,14 +100,24 @@ export function OrganizationsPage() {
                   />
                 </div>
                 {data && (
-                  <Pagination page={data.page} pageSize={data.page_size} total={data.total} noun="organization" onPage={(page) => update({ page })} />
+                  <Pagination
+                    page={data.page}
+                    pageSize={data.page_size}
+                    total={data.total}
+                    noun="organization"
+                    onPage={(page) => update({ page })}
+                  />
                 )}
               </>
             )}
           </>
         )}
       </div>
-      <OrganizationForm open={form !== null} onOpenChange={(open) => !open && setForm(null)} organizationId={form?.id} />
+      <OrganizationForm
+        open={form !== null}
+        onOpenChange={(open) => !open && setForm(null)}
+        organizationId={form?.id}
+      />
       <DeleteDialog target={deleting} onClose={() => setDeleting(null)} />
     </div>
   )

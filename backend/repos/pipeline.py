@@ -4,7 +4,7 @@ from datetime import timedelta
 
 import sqlalchemy as sa
 
-from backend import config, rules
+from backend import config, records, rules
 from backend.repos import deals as deals_repo
 from backend.tables import contacts, deals, organizations
 
@@ -45,7 +45,7 @@ def move(conn: sa.Connection, deal_id: int, stage: str, before_deal_id: int | No
 
     Returns any contact who became a customer.
     """
-    deal = deals_repo.get(conn, deal_id)
+    deal = records.found(deals_repo.get(conn, deal_id))
     position = drop_position(conn, deal_id, stage, before_deal_id)
     values: dict = {"position": position}
     became_customer = None

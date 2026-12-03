@@ -1,6 +1,6 @@
 from fastapi import APIRouter, HTTPException
 
-from backend import db
+from backend import db, records
 from backend.repos import activities as repo
 from backend.repos import contacts as contacts_repo
 from backend.repos import deals as deals_repo
@@ -20,7 +20,7 @@ def create_activity(body: ActivityIn, engine: db.EngineDep) -> dict:
         if body.deal_id is not None and deals_repo.get(conn, body.deal_id) is None:
             raise HTTPException(422, [{"field": "deal_id", "message": "Choose a deal"}])
         activity_id = repo.create(conn, body.model_dump())
-        return repo.get(conn, activity_id)
+        return records.found(repo.get(conn, activity_id))
 
 
 @router.patch("/api/activities/{activity_id}")
@@ -29,7 +29,7 @@ def update_activity(activity_id: int, body: ActivityPatch, engine: db.EngineDep)
         if repo.get(conn, activity_id) is None:
             raise HTTPException(404, NOT_FOUND)
         repo.update(conn, activity_id, body.model_dump(exclude_unset=True))
-        return repo.get(conn, activity_id)
+        return records.found(repo.get(conn, activity_id))
 
 
 @router.delete("/api/activities/{activity_id}", status_code=204)

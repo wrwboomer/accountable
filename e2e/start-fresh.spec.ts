@@ -91,9 +91,7 @@ test('Start fresh asks first, then every screen shows its empty state and takes 
   // With one of each, the dashboard drops Get started and shows the deal.
   await nav(page, 'Dashboard')
   await expect(region(page, 'Get started')).toHaveCount(0)
-  await expect(region(page, 'Headline figures').getByRole('link', { name: /^Open pipeline/ })).toContainText(
-    '$160,000',
-  )
+  await expect(region(page, 'Headline figures').getByRole('link', { name: /^Open pipeline/ })).toContainText('$160,000')
   await expect(region(page, 'Headline figures').getByRole('link', { name: /^Open pipeline/ })).toContainText(
     '1 open deal',
   )

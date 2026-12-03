@@ -25,7 +25,13 @@ export function DealPage() {
   const [deleting, setDeleting] = useState<DeleteTarget | null>(null)
 
   if (deal.error instanceof ApiError && deal.error.status === 404) {
-    return <NotFound message="This deal doesn't exist. It may have been deleted." backTo="/deals" backLabel="Back to Deals" />
+    return (
+      <NotFound
+        message="This deal doesn't exist. It may have been deleted."
+        backTo="/deals"
+        backLabel="Back to Deals"
+      />
+    )
   }
   if (!deal.data) return <PageLoading />
   const d = deal.data
@@ -77,7 +83,9 @@ export function DealPage() {
         <Figure
           label={open ? 'Expected close' : 'Closed'}
           value={
-            <span className={`font-sans tabular ${d.is_late ? 'text-raspberry-strong' : ''}`}>{dateShort(d.close_date)}</span>
+            <span className={`font-sans tabular ${d.is_late ? 'text-raspberry-strong' : ''}`}>
+              {dateShort(d.close_date)}
+            </span>
           }
         />
       </div>
@@ -102,7 +110,11 @@ function StageTrack({ stage }: { stage: StageId }) {
       label: stageLabel(id),
       state: closed || index < currentIndex ? 'done' : index === currentIndex ? 'current' : 'ahead',
     })),
-    { id: closed ? stage : 'won', label: closed ? stageLabel(stage) : 'Won or Lost', state: closed ? 'current' : 'ahead' },
+    {
+      id: closed ? stage : 'won',
+      label: closed ? stageLabel(stage) : 'Won or Lost',
+      state: closed ? 'current' : 'ahead',
+    },
   ]
   return (
     <ol aria-label="Stage" className="mb-6 grid grid-cols-5 gap-2 rounded-panel bg-panel p-2">

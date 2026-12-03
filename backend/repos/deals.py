@@ -1,10 +1,12 @@
 """Reads and writes for deals, applying the stage rules."""
 
+from collections.abc import Sequence
 from datetime import date
+from typing import Literal
 
 import sqlalchemy as sa
 
-from backend import config, db, rules
+from backend import config, db, records, rules
 from backend.repos import contacts as contacts_repo
 from backend.tables import activities, changes, contacts, deals, organizations
 
@@ -78,11 +80,13 @@ def create(conn: sa.Connection, values: dict) -> tuple[int, dict | None]:
     if values.get("close_date") is None:
         values["close_date"] = close_date
     now = config.now()
-    deal_id = conn.execute(
-        deals.insert().values(
-            **values, position=top_position(conn, stage), created_at=now, updated_at=now
+    deal_id = records.new_id(
+        conn.execute(
+            deals.insert().values(
+                **values, position=top_position(conn, stage), created_at=now, updated_at=now
+            )
         )
-    ).inserted_primary_key[0]
+    )
     became_customer = (
         contacts_repo.make_customer(conn, values.get("contact_id")) if stage == "won" else None
     )
@@ -96,7 +100,7 @@ def change_stage(
     *,
     position: int,
     probability_pct: int | None = None,
-    requested_close_date=None,
+    requested_close_date: date | None = None,
     contact_id: int | None = None,
 ) -> tuple[dict, dict | None]:
     """The stage rules for one change (BR-2). Returns the values to save and any new customer."""
@@ -125,7 +129,7 @@ def change_stage(
 
 def update(conn: sa.Connection, deal_id: int, values: dict) -> dict | None:
     """Applies the deal form's changes. Returns any contact who became a customer."""
-    deal = get(conn, deal_id)
+    deal = records.found(get(conn, deal_id))
     contact_id = values.get("contact_id", deal["contact_id"])
     became_customer = None
     new_stage = values.pop("stage", deal["stage"])
@@ -208,7 +212,7 @@ def reached_index() -> tuple[sa.ColumnElement, sa.FromClause]:
     return index, joined
 
 
-SORTS = [
+Sort = Literal[
     "name",
     "organization_name",
     "contact_name",
@@ -224,12 +228,12 @@ def list_page(
     conn: sa.Connection,
     *,
     q: str | None,
-    stages: list[str],
+    stages: Sequence[str],
     close_from: date | None,
     close_to: date | None,
     reached: str | None,
     stopped_at: str | None,
-    sort: str,
+    sort: Sort,
     descending: bool,
     page: int,
     page_size: int,
@@ -270,25 +274,22 @@ def list_page(
             funnel_scope(config.today()), reached_expr == rules.STAGE_ORDER[stopped_at]
         )
 
-    sort_columns = {
-        "name": None,
-        "organization_name": None,
-        "contact_name": None,
+    value_columns: dict[str, sa.ColumnElement] = {
         "stage": sa.case(rules.STAGE_ORDER, value=deals.c.stage),
         "value_usd": deals.c.value_usd,
         "probability_pct": deals.c.probability_pct,
         "expected_revenue_usd": deals.c.value_usd * deals.c.probability_pct,
         "close_date": deals.c.close_date,
     }
-    if sort_columns[sort] is not None:
-        order = db.value_order(sort_columns[sort], descending)
+    text_columns: dict[str, sa.ColumnElement] = {
+        "name": deals.c.name,
+        "organization_name": organizations.c.name,
+        "contact_name": contacts.c.name,
+    }
+    if sort in value_columns:
+        order = db.value_order(value_columns[sort], descending)
     else:
-        text = {
-            "name": deals.c.name,
-            "organization_name": organizations.c.name,
-            "contact_name": contacts.c.name,
-        }[sort]
-        order = db.text_order(text, descending)
+        order = db.text_order(text_columns[sort], descending)
     result = db.fetch_page(conn, query, [order, deals.c.id], page, page_size)
     today = config.today()
     for item in result["items"]:

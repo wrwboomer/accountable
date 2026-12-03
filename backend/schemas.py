@@ -1,7 +1,7 @@
 """Pydantic models for request bodies. Field names match the data model (spec API)."""
 
 from datetime import date
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 
 from pydantic import (
     AwareDatetime,
@@ -22,12 +22,22 @@ def _blank_to_none(value: object) -> object:
     return value
 
 
-def OptionalText(max_length: int):  # noqa: N802 - reads like a type in the models below
-    return Annotated[
-        Annotated[str, StringConstraints(max_length=max_length)] | None,
-        BeforeValidator(_blank_to_none),
-    ]
-
+# Optional text up to a length. Blank text is saved as nothing.
+OptionalText50 = Annotated[
+    Annotated[str, StringConstraints(max_length=50)] | None, BeforeValidator(_blank_to_none)
+]
+OptionalText100 = Annotated[
+    Annotated[str, StringConstraints(max_length=100)] | None, BeforeValidator(_blank_to_none)
+]
+OptionalText200 = Annotated[
+    Annotated[str, StringConstraints(max_length=200)] | None, BeforeValidator(_blank_to_none)
+]
+OptionalText300 = Annotated[
+    Annotated[str, StringConstraints(max_length=300)] | None, BeforeValidator(_blank_to_none)
+]
+OptionalText10000 = Annotated[
+    Annotated[str, StringConstraints(max_length=10_000)] | None, BeforeValidator(_blank_to_none)
+]
 
 Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
 OptionalEmail = Annotated[EmailStr | None, BeforeValidator(_blank_to_none)]
@@ -43,39 +53,40 @@ Description = Annotated[
 
 class OrganizationIn(BaseModel):
     name: Name
-    website: OptionalText(300) = None
-    industry: OptionalText(100) = None
-    notes: OptionalText(10_000) = None
+    website: OptionalText300 = None
+    industry: OptionalText100 = None
+    notes: OptionalText10000 = None
 
 
 # In the PATCH models below, a field that's left out keeps its value. Fields that can't be empty
-# default to None without being validated, so sending null for them is refused, while
-# leaving them out is fine.
+# default to LEFT_OUT, which isn't validated, so sending null for them is refused, while leaving
+# them out is fine.
+LEFT_OUT: Any = None
 
 
 class OrganizationPatch(BaseModel):
-    name: Name = None
-    website: OptionalText(300) = None
-    industry: OptionalText(100) = None
-    notes: OptionalText(10_000) = None
+    name: Name = LEFT_OUT
+    website: OptionalText300 = None
+    industry: OptionalText100 = None
+    notes: OptionalText10000 = None
 
 
 class ContactIn(BaseModel):
     name: Name
     email: OptionalEmail = None
-    phone: OptionalText(50) = None
-    job_title: OptionalText(200) = None
+    phone: OptionalText50 = None
+    job_title: OptionalText200 = None
     organization_id: int | None = None
     status: Status = "lead"
 
 
 class ContactPatch(BaseModel):
-    name: Name = None
+    name: Name = LEFT_OUT
     email: OptionalEmail = None
-    phone: OptionalText(50) = None
-    job_title: OptionalText(200) = None
+    phone: OptionalText50 = None
+    job_title: OptionalText200 = None
     organization_id: int | None = None
-    status: Status = None
+    status: Status = LEFT_OUT
 
 
 class DealIn(BaseModel):
@@ -89,13 +100,13 @@ class DealIn(BaseModel):
 
 
 class DealPatch(BaseModel):
-    name: Name = None
-    organization_id: int = None
+    name: Name = LEFT_OUT
+    organization_id: int = LEFT_OUT
     contact_id: int | None = None
-    stage: Stage = None
-    value_usd: ValueUsd = None
-    probability_pct: Probability = None
-    close_date: date = None
+    stage: Stage = LEFT_OUT
+    value_usd: ValueUsd = LEFT_OUT
+    probability_pct: Probability = LEFT_OUT
+    close_date: date = LEFT_OUT
 
 
 class StartFresh(BaseModel):
@@ -132,8 +143,8 @@ class ActivityPatch(BaseModel):
     # An activity stays with the record it was logged on, so contact_id and deal_id are refused.
     model_config = ConfigDict(extra="forbid")
 
-    type: ActivityType = None
-    description: Description = None
-    occurred_at: AwareDatetime = None
+    type: ActivityType = LEFT_OUT
+    description: Description = LEFT_OUT
+    occurred_at: AwareDatetime = LEFT_OUT
     follow_up_date: date | None = None
-    follow_up_done: bool = None
+    follow_up_done: bool = LEFT_OUT

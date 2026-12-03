@@ -11,8 +11,8 @@ import { Pagination } from '@/components/Pagination'
 import { Button } from '@/components/ui/button'
 import { count } from '@/lib/format'
 import { useContacts } from '@/lib/queries'
-import { sortChange, useTableState } from '@/lib/tableState'
-import type { ContactListItem, StatusId } from '@/lib/types'
+import { sortChange, type TableState, type UpdateTable, useTableState } from '@/lib/tableState'
+import type { ContactListItem, ContactPage, StatusId } from '@/lib/types'
 import { NoMatches } from './OrganizationsPage'
 
 const CONFIG = { defaultSort: 'name', filterKeys: ['status'] }
@@ -39,8 +39,13 @@ const COLUMNS: TableColumn<ContactListItem>[] = [
 export function ContactsPage() {
   const [state, update] = useTableState(CONFIG)
   const status = (state.filters.status?.[0] as StatusId | undefined) ?? null
-  const list = useContacts({ q: state.q, sort: state.sort, dir: state.dir, page: state.page, status: status ?? undefined })
-  const navigate = useNavigate()
+  const list = useContacts({
+    q: state.q,
+    sort: state.sort,
+    dir: state.dir,
+    page: state.page,
+    status: status ?? undefined,
+  })
   const [form, setForm] = useState<{ id?: number } | null>(null)
   const [deleting, setDeleting] = useState<DeleteTarget | null>(null)
   const data = list.data
@@ -53,63 +58,36 @@ export function ContactsPage() {
   )
   return (
     <div className="mx-auto max-w-[1440px]">
-      <PageHeader title="Contacts" subtitle={data ? `${count(everyone)} ${everyone === 1 ? 'contact' : 'contacts'}` : ' '} />
+      <PageHeader
+        title="Contacts"
+        subtitle={data ? `${count(everyone)} ${everyone === 1 ? 'contact' : 'contacts'}` : ' '}
+      />
       <div className="rounded-panel bg-panel">
         {data && everyone === 0 && !state.q ? (
-          <EmptyState headline="No contacts yet" line="Add the people you work with at each organization." action={addButton} />
+          <EmptyState
+            headline="No contacts yet"
+            line="Add the people you work with at each organization."
+            action={addButton}
+          />
         ) : (
           <>
             <div className="flex items-center gap-3 px-5 py-4">
               <SearchBox value={state.q} placeholder="Search contacts" onSearch={(q) => update({ q })} />
-              <div role="radiogroup" aria-label="Status" className="flex rounded-control bg-page p-0.5">
-                {SEGMENTS.map((segment) => {
-                  const selected = segment.status === status
-                  const n = data ? data.status_counts[segment.status ?? 'all'] : null
-                  return (
-                    <button
-                      key={segment.label}
-                      type="button"
-                      role="radio"
-                      aria-checked={selected}
-                      onClick={() => update({ filters: segment.status ? { status: [segment.status] } : {} })}
-                      className={`flex h-8 items-center gap-1.5 rounded-[6px] px-3 text-[13px] font-medium ${selected ? 'bg-panel text-midnight shadow-[0_1px_2px_rgb(7_59_76/0.12)]' : 'text-muted hover:text-midnight'}`}
-                    >
-                      {segment.label}
-                      {n !== null && <span className="font-mono text-[12px] text-muted">{count(n)}</span>}
-                    </button>
-                  )
-                })}
-              </div>
+              <StatusFilter
+                status={status}
+                counts={data?.status_counts}
+                onChange={(next) => update({ filters: next ? { status: [next] } : {} })}
+              />
               <div className="ml-auto">{addButton}</div>
             </div>
-            {data && data.total === 0 ? (
-              state.q ? (
-                <NoMatches noun="contacts" q={state.q} onClear={() => update({ q: '' })} />
-              ) : (
-                <p className="border-t border-divider px-5 py-12 text-center text-muted">No contacts with this status.</p>
-              )
-            ) : (
-              <>
-                <div className="border-t border-divider">
-                  <DataTable
-                    label="Contacts"
-                    columns={COLUMNS}
-                    rows={data?.items ?? []}
-                    loading={list.isLoading}
-                    sort={state.sort}
-                    dir={state.dir}
-                    onSort={(column) => update(sortChange(state, column))}
-                    onOpen={(c) => navigate(`/contacts/${c.id}`)}
-                    onEdit={(c) => setForm({ id: c.id })}
-                    onDelete={(c) => setDeleting({ kind: 'contact', id: c.id, name: c.name })}
-                    rowName={(c) => c.name}
-                  />
-                </div>
-                {data && (
-                  <Pagination page={data.page} pageSize={data.page_size} total={data.total} noun="contact" onPage={(page) => update({ page })} />
-                )}
-              </>
-            )}
+            <ContactResults
+              state={state}
+              update={update}
+              data={data}
+              loading={list.isLoading}
+              onEdit={(c) => setForm({ id: c.id })}
+              onDelete={(c) => setDeleting({ kind: 'contact', id: c.id, name: c.name })}
+            />
           </>
         )}
       </div>
@@ -122,5 +100,89 @@ export function ContactsPage() {
       />
       <DeleteDialog target={deleting} onClose={() => setDeleting(null)} />
     </div>
+  )
+}
+
+/** All, Leads, Qualified and Customers, each with its count (SCR-3). */
+function StatusFilter({
+  status,
+  counts,
+  onChange,
+}: {
+  status: StatusId | null
+  counts: ContactPage['status_counts'] | undefined
+  onChange: (status: StatusId | null) => void
+}) {
+  return (
+    <div role="radiogroup" aria-label="Status" className="flex rounded-control bg-page p-0.5">
+      {SEGMENTS.map((segment) => {
+        const selected = segment.status === status
+        const n = counts ? counts[segment.status ?? 'all'] : null
+        return (
+          <button
+            key={segment.label}
+            type="button"
+            role="radio"
+            aria-checked={selected}
+            onClick={() => onChange(segment.status)}
+            className={`flex h-8 items-center gap-1.5 rounded-[6px] px-3 text-[13px] font-medium ${selected ? 'bg-panel text-midnight shadow-[0_1px_2px_rgb(7_59_76/0.12)]' : 'text-muted hover:text-midnight'}`}
+          >
+            {segment.label}
+            {n !== null && <span className="font-mono text-[12px] text-muted">{count(n)}</span>}
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
+/** The table with its page numbers, or what to say when nothing matches. */
+function ContactResults({
+  state,
+  update,
+  data,
+  loading,
+  onEdit,
+  onDelete,
+}: {
+  state: TableState
+  update: UpdateTable
+  data: ContactPage | undefined
+  loading: boolean
+  onEdit: (contact: ContactListItem) => void
+  onDelete: (contact: ContactListItem) => void
+}) {
+  const navigate = useNavigate()
+  if (data && data.total === 0) {
+    if (state.q) return <NoMatches noun="contacts" q={state.q} onClear={() => update({ q: '' })} />
+    return <p className="border-t border-divider px-5 py-12 text-center text-muted">No contacts with this status.</p>
+  }
+  return (
+    <>
+      <div className="border-t border-divider">
+        <DataTable
+          label="Contacts"
+          columns={COLUMNS}
+          rows={data?.items ?? []}
+          loading={loading}
+          sort={state.sort}
+          dir={state.dir}
+          onSort={(column) => update(sortChange(state, column))}
+          onOpen={(c) => navigate(`/contacts/${c.id}`)}
+          onEdit={onEdit}
+          onDelete={onDelete}
+          rowName={(c) => c.name}
+        />
+      </div>
+      {data && (
+        <Pagination
+          page={data.page}
+          pageSize={data.page_size}
+          total={data.total}
+          noun="contact"
+          onPage={(page) => update({ page })}
+        />
+      )}
+    </>
   )
 }

@@ -1,13 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Card, StageId } from '@/lib/types'
-import {
-  applyMove,
-  boardTotals,
-  type Columns,
-  columnDropBefore,
-  columnTotals,
-  dropDestination,
-} from './pipelineTotals'
+import { applyMove, boardTotals, type Columns, columnDropBefore, columnTotals, dropDestination } from './pipelineTotals'
 
 function card(id: number, stage: StageId, value_usd: number, probability_pct: number, is_late = false): Card {
   return {

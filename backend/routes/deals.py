@@ -4,7 +4,7 @@ from typing import Annotated, Literal
 import sqlalchemy as sa
 from fastapi import APIRouter, HTTPException, Query
 
-from backend import db
+from backend import db, records
 from backend.repos import contacts as contacts_repo
 from backend.repos import deals as repo
 from backend.repos import organizations as organizations_repo
@@ -31,7 +31,7 @@ def check_links(conn: sa.Connection, org_id: int, contact_id: int | None) -> Non
 
 
 def with_new_customer(conn: sa.Connection, deal_id: int, became_customer: dict | None) -> dict:
-    return {**repo.detail(conn, deal_id), "became_customer": became_customer}
+    return {**records.found(repo.detail(conn, deal_id)), "became_customer": became_customer}
 
 
 @router.post("/api/deals", status_code=201)
@@ -111,7 +111,7 @@ def list_deals(
     close_to: date | None = None,
     reached: Literal["new", "qualified", "proposal", "negotiation", "won"] | None = None,
     stopped_at: Literal["new", "qualified", "proposal", "negotiation"] | None = None,
-    sort: Literal[*repo.SORTS] = "name",
+    sort: repo.Sort = "name",
     dir: Literal["asc", "desc"] = "asc",
     page: Annotated[int, Query(ge=1)] = 1,
     page_size: Annotated[int, Query(ge=1, le=100)] = 25,

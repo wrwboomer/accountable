@@ -71,7 +71,12 @@ async function timedSearch(page: Page, label: string, text: string) {
   const box = page.getByRole('searchbox')
   await box.click()
   await box.pressSequentially(text.slice(0, -1), { delay: 40 })
-  await timed(page, label, () => box.press(text.slice(-1)), () => searchReady(page, text))
+  await timed(
+    page,
+    label,
+    () => box.press(text.slice(-1)),
+    () => searchReady(page, text),
+  )
 }
 
 test('every screen opens and every search answers within 1 second', async ({ page }) => {
@@ -99,12 +104,22 @@ test('every screen opens and every search answers within 1 second', async ({ pag
   await timed(page, 'Contacts', open(page, 'Contacts'), () => tableReady(page, 'Contacts'))
   await timedSearch(page, 'Contacts search', '4999')
   const contact = (await page.locator('tbody tr td').first().textContent())!.trim()
-  await timed(page, 'Contact page', () => page.locator('tbody tr').first().click(), () => recordReady(page, contact))
+  await timed(
+    page,
+    'Contact page',
+    () => page.locator('tbody tr').first().click(),
+    () => recordReady(page, contact),
+  )
 
   await timed(page, 'Deals', open(page, 'Deals'), () => tableReady(page, 'Deals'))
   await timedSearch(page, 'Deals search', '4321')
   const deal = (await page.locator('tbody tr td').first().textContent())!.trim()
-  await timed(page, 'Deal page', () => page.locator('tbody tr').first().click(), () => recordReady(page, deal))
+  await timed(
+    page,
+    'Deal page',
+    () => page.locator('tbody tr').first().click(),
+    () => recordReady(page, deal),
+  )
 
   await timed(page, 'Pipeline', open(page, 'Pipeline'), () =>
     page.waitForFunction(

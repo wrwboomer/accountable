@@ -39,7 +39,10 @@ const router = createBrowserRouter([
       { path: '/deals', element: <DealsPage /> },
       { path: '/deals/:id', element: <DealPage /> },
       { path: '/pipeline', element: <PipelinePage /> },
-      { path: '*', element: <NotFound message="This page doesn't exist." backTo="/" backLabel="Back to the dashboard" /> },
+      {
+        path: '*',
+        element: <NotFound message="This page doesn't exist." backTo="/" backLabel="Back to the dashboard" />,
+      },
     ],
   },
 ])

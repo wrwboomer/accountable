@@ -21,7 +21,9 @@ function fail(message) {
 // 1. Node 24 or later, and uv on the path.
 const nodeMajor = Number(process.versions.node.split('.')[0])
 if (nodeMajor < 24) {
-  fail(`Accountable needs Node.js 24 or later, and this is Node.js ${process.versions.node}. Install a newer version from https://nodejs.org and try again.`)
+  fail(
+    `Accountable needs Node.js 24 or later, and this is Node.js ${process.versions.node}. Install a newer version from https://nodejs.org and try again.`,
+  )
 }
 const uvCheck = spawnSync('uv', ['--version'], { stdio: 'ignore' })
 if (uvCheck.error || uvCheck.status !== 0) {
@@ -52,9 +54,14 @@ function portInUse(port) {
     })
   return Promise.all([tryHost('127.0.0.1'), tryHost('::1')]).then((results) => results.some(Boolean))
 }
-for (const [port, what] of [[API_PORT, 'backend'], [WEB_PORT, 'frontend']]) {
+for (const [port, what] of [
+  [API_PORT, 'backend'],
+  [WEB_PORT, 'frontend'],
+]) {
   if (await portInUse(port)) {
-    fail(`Port ${port} is already in use, so the ${what} can't start. Close the program using it (it may be another copy of Accountable) and try again.`)
+    fail(
+      `Port ${port} is already in use, so the ${what} can't start. Close the program using it (it may be another copy of Accountable) and try again.`,
+    )
   }
 }
 
@@ -106,8 +113,18 @@ process.on('SIGINT', () => {
 })
 process.on('SIGTERM', () => stop(0))
 
-start('backend', 'uv', ['run', 'uvicorn', 'backend.main:app', '--host', '127.0.0.1', '--port', String(API_PORT), '--log-level', 'warning'], root)
-start('frontend', process.execPath, [join(root, 'node_modules', 'vite', 'bin', 'vite.js'), '--clearScreen', 'false', '--logLevel', 'warn'], join(root, 'frontend'))
+start(
+  'backend',
+  'uv',
+  ['run', 'uvicorn', 'backend.main:app', '--host', '127.0.0.1', '--port', String(API_PORT), '--log-level', 'warning'],
+  root,
+)
+start(
+  'frontend',
+  process.execPath,
+  [join(root, 'node_modules', 'vite', 'bin', 'vite.js'), '--clearScreen', 'false', '--logLevel', 'warn'],
+  join(root, 'frontend'),
+)
 
 // 5. Wait until both answer, then print the address and open the browser.
 async function waitFor(url) {
@@ -130,6 +147,12 @@ if (!(await waitFor(`http://127.0.0.1:${API_PORT}/api/meta`)) || !(await waitFor
 } else {
   console.log(`\nAccountable is running at ${APP_URL}`)
   console.log('Press Ctrl+C to stop.\n')
-  const opener = isWindows ? ['explorer.exe', [APP_URL]] : process.platform === 'darwin' ? ['open', [APP_URL]] : ['xdg-open', [APP_URL]]
-  spawn(opener[0], opener[1], { stdio: 'ignore', detached: true }).on('error', () => {}).unref()
+  const opener = isWindows
+    ? ['explorer.exe', [APP_URL]]
+    : process.platform === 'darwin'
+      ? ['open', [APP_URL]]
+      : ['xdg-open', [APP_URL]]
+  spawn(opener[0], opener[1], { stdio: 'ignore', detached: true })
+    .on('error', () => {})
+    .unref()
 }

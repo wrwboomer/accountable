@@ -7,6 +7,7 @@ import {
   useQuery,
   useQueryClient,
 } from '@tanstack/react-query'
+import { useMemo } from 'react'
 import { api, ApiError, withQuery } from './api'
 import type {
   Board,
@@ -132,8 +133,7 @@ export type TimelineScope = 'organizations' | 'contacts' | 'deals'
 export function useTimeline(scope: TimelineScope, id: number) {
   return useInfiniteQuery({
     queryKey: keys.timeline(scope, id),
-    queryFn: ({ pageParam }) =>
-      api.get<TimelinePage>(withQuery(`/api/${scope}/${id}/timeline`, { cursor: pageParam })),
+    queryFn: ({ pageParam }) => api.get<TimelinePage>(withQuery(`/api/${scope}/${id}/timeline`, { cursor: pageParam })),
     initialPageParam: '0',
     getNextPageParam: (last) => last.next_cursor ?? undefined,
   })
@@ -174,16 +174,19 @@ export function useChange<TVariables, TResult>(run: (variables: TVariables) => P
 /** Stage and status facts from /api/meta: names, order and usual probabilities. */
 export function useStageInfo() {
   const meta = useMeta().data
-  const stages = meta?.stages ?? []
-  const statuses = meta?.statuses ?? []
-  return {
-    ready: Boolean(meta),
-    today: meta?.today ?? '',
-    stages,
-    statuses,
-    activityTypes: meta?.activity_types ?? [],
-    stageLabel: (id: string) => stages.find((s) => s.id === id)?.label ?? id,
-    statusLabel: (id: string) => statuses.find((s) => s.id === id)?.label ?? id,
-    usualProbability: (id: string) => stages.find((s) => s.id === id)?.probability_pct ?? 0,
-  }
+  // The same object until the data changes, so its helper functions can be effect dependencies.
+  return useMemo(() => {
+    const stages = meta?.stages ?? []
+    const statuses = meta?.statuses ?? []
+    return {
+      ready: Boolean(meta),
+      today: meta?.today ?? '',
+      stages,
+      statuses,
+      activityTypes: meta?.activity_types ?? [],
+      stageLabel: (id: string) => stages.find((s) => s.id === id)?.label ?? id,
+      statusLabel: (id: string) => statuses.find((s) => s.id === id)?.label ?? id,
+      usualProbability: (id: string) => stages.find((s) => s.id === id)?.probability_pct ?? 0,
+    }
+  }, [meta])
 }

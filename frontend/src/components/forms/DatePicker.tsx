@@ -25,8 +25,9 @@ export function DatePicker({ id, value, onChange, clearable, invalid, label }: P
           id={id}
           type="button"
           aria-label={`${label}: ${value ? dateShort(value) : 'not set'}`}
-          aria-invalid={invalid || undefined}
-          className="flex h-9 w-full items-center justify-between rounded-control border border-input bg-panel px-3 text-left text-[14px] aria-[invalid=true]:border-raspberry-strong"
+          data-invalid={invalid || undefined}
+          aria-describedby={invalid && id ? `${id}-error` : undefined}
+          className="flex h-9 w-full items-center justify-between rounded-control border border-input bg-panel px-3 text-left text-[14px] data-[invalid=true]:border-raspberry-strong"
         >
           <span className={value ? 'tabular' : 'text-mist-muted'}>{value ? dateShort(value) : 'Choose a date'}</span>
           <CalendarDays size={16} className="text-muted" />

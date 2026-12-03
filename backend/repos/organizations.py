@@ -1,8 +1,10 @@
 """Reads and writes for organizations."""
 
+from typing import Any, Literal
+
 import sqlalchemy as sa
 
-from backend import config, db, rules
+from backend import config, db, records, rules
 from backend.tables import activities, contacts, deals, organizations
 
 
@@ -35,7 +37,7 @@ def get(conn: sa.Connection, org_id: int) -> dict | None:
 def create(conn: sa.Connection, values: dict) -> int:
     now = config.now()
     result = conn.execute(organizations.insert().values(**values, created_at=now, updated_at=now))
-    return result.inserted_primary_key[0]
+    return records.new_id(result)
 
 
 def update(conn: sa.Connection, org_id: int, values: dict) -> None:
@@ -57,7 +59,7 @@ def detail(conn: sa.Connection, org_id: int) -> dict | None:
         .where(contacts.c.organization_id == org_id)
         .order_by(sa.func.lower(contacts.c.name), contacts.c.id)
     ).mappings()
-    org_deals = [
+    org_deals: list[dict[str, Any]] = [
         {
             **row,
             "is_late": rules.is_late(row["stage"], row["close_date"], today),
@@ -123,11 +125,13 @@ def delete(conn: sa.Connection, org_id: int) -> None:
     conn.execute(organizations.delete().where(organizations.c.id == org_id))
 
 
-SORTS = ["name", "industry", "website", "contact_count", "open_deal_count", "open_pipeline_usd"]
+Sort = Literal[
+    "name", "industry", "website", "contact_count", "open_deal_count", "open_pipeline_usd"
+]
 
 
 def list_page(
-    conn: sa.Connection, q: str | None, sort: str, descending: bool, page: int, page_size: int
+    conn: sa.Connection, q: str | None, sort: Sort, descending: bool, page: int, page_size: int
 ) -> dict:
     """Organizations with each one's contact count, open deal count and open pipeline value."""
     contact_counts = (

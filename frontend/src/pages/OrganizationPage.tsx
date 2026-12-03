@@ -40,10 +40,19 @@ export function OrganizationPage() {
     <div className="mx-auto max-w-[1440px]">
       <RecordHeader
         title={o.name}
-        chips={o.industry && <span className="rounded-full bg-midnight/[0.07] px-2.5 py-0.5 text-[12px] font-medium">{o.industry}</span>}
+        chips={
+          o.industry && (
+            <span className="rounded-full bg-midnight/[0.07] px-2.5 py-0.5 text-[12px] font-medium">{o.industry}</span>
+          )
+        }
         subtitle={
           o.website && (
-            <a href={websiteHref(o.website)} target="_blank" rel="noreferrer" className="text-cerulean-text hover:underline">
+            <a
+              href={websiteHref(o.website)}
+              target="_blank"
+              rel="noreferrer"
+              className="text-cerulean-text hover:underline"
+            >
               {o.website.replace(/^https?:\/\/(www\.)?/, '')}
             </a>
           )
@@ -124,7 +133,9 @@ export function OrganizationPage() {
                     </div>
                     <div className="mt-0.5 flex items-center gap-3 text-[12.5px]">
                       <span className="font-mono font-medium">{usd(d.value_usd)}</span>
-                      <span className={`tabular ml-auto ${d.is_late ? 'font-medium text-raspberry-strong' : 'text-muted'}`}>
+                      <span
+                        className={`tabular ml-auto ${d.is_late ? 'font-medium text-raspberry-strong' : 'text-muted'}`}
+                      >
                         {dateShort(d.close_date)}
                       </span>
                       {d.is_late && <LateChip />}
@@ -138,15 +149,24 @@ export function OrganizationPage() {
         <div className="col-span-7">
           <Panel title="Timeline">
             <p className="mb-4 rounded-control bg-page px-3 py-2 text-[13px] text-muted">
-              Activities are logged on contacts and deals. This timeline shows everything on this organization's contacts and deals.
+              Activities are logged on contacts and deals. This timeline shows everything on this organization's
+              contacts and deals.
             </p>
             <Timeline scope="organizations" id={o.id} />
           </Panel>
         </div>
       </div>
       <OrganizationForm open={editing} onOpenChange={setEditing} organizationId={o.id} />
-      <ContactForm open={adding === 'contact'} onOpenChange={(open) => !open && setAdding(null)} initial={{ organization: ref }} />
-      <DealForm open={adding === 'deal'} onOpenChange={(open) => !open && setAdding(null)} initial={{ organization: ref }} />
+      <ContactForm
+        open={adding === 'contact'}
+        onOpenChange={(open) => !open && setAdding(null)}
+        initial={{ organization: ref }}
+      />
+      <DealForm
+        open={adding === 'deal'}
+        onOpenChange={(open) => !open && setAdding(null)}
+        initial={{ organization: ref }}
+      />
       <DeleteDialog target={deleting} onClose={() => setDeleting(null)} onDeleted={() => navigate('/organizations')} />
     </div>
   )

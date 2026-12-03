@@ -27,9 +27,7 @@ export function organizationBlockedWording(name: string, dealCount: number): str
 export function contactWording(name: string, activityCount: number, dealCount: number): Wording {
   const sentences = []
   if (activityCount > 0) {
-    sentences.push(
-      `${plural(activityCount, 'activity', 'activities')} logged on ${name} will be deleted.`,
-    )
+    sentences.push(`${plural(activityCount, 'activity', 'activities')} logged on ${name} will be deleted.`)
   }
   if (dealCount > 0) {
     sentences.push(`${plural(dealCount, 'deal', 'deals')} will be kept, with no main contact.`)

@@ -62,8 +62,8 @@ export function SalesFunnel({ funnel, className = '' }: { funnel: Dashboard['fun
       <p className="mt-4 border-t border-divider pt-3.5 text-[13px] leading-[18px] text-muted">
         {outcome.entered > 0 ? (
           <>
-            Of the <Money>{usd(outcome.entered)}</Money> that entered the funnel, <Money>{usd(outcome.won)}</Money>{' '}
-            (<Money>{sharePct(outcome.won, outcome.entered)}%</Money>) was won, <Money>{usd(outcome.open)}</Money> is
+            Of the <Money>{usd(outcome.entered)}</Money> that entered the funnel, <Money>{usd(outcome.won)}</Money> (
+            <Money>{sharePct(outcome.won, outcome.entered)}%</Money>) was won, <Money>{usd(outcome.open)}</Money> is
             still open and <Money>{usd(outcome.lost)}</Money> was lost.
           </>
         ) : (
@@ -143,7 +143,8 @@ function Stopped({ row, label, last }: { row: FunnelRow; label: string; last: bo
     <span className="flex flex-col justify-center text-[12.5px] leading-[18px] whitespace-nowrap">
       {parts.map(({ part, word, to, tip, name }) => (
         <PartLink key={word} part={part} to={to} tip={tip} name={name}>
-          <span className="font-mono font-medium">{usd(part.value_usd)}</span> <span className="text-muted">{word}</span>
+          <span className="font-mono font-medium">{usd(part.value_usd)}</span>{' '}
+          <span className="text-muted">{word}</span>
         </PartLink>
       ))}
       {parts.length === 0 && row.count > 0 && <span className="text-muted">None</span>}

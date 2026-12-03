@@ -18,7 +18,8 @@ export function GetStarted({ counts, onAdd }: { counts: Dashboard['counts']; onA
     {
       kind: 'deal',
       title: 'Add a deal',
-      line: counts.organizations > 0 ? "The work you're hoping to win." : 'Deals belong to an organization. Add one first.',
+      line:
+        counts.organizations > 0 ? "The work you're hoping to win." : 'Deals belong to an organization. Add one first.',
       done: counts.deals > 0,
       blocked: counts.organizations === 0,
     },

@@ -5,6 +5,7 @@ import { toast } from 'sonner'
 import { z } from 'zod'
 import { Placeholder } from '@/components/layout/Loading'
 import { Dialog } from '@/components/ui/dialog'
+import { FocusOnMount } from '@/components/ui/FocusOnMount'
 import { Input, Textarea } from '@/components/ui/input'
 import { api } from '@/lib/api'
 import { useIndustries, useOrganization, useRefreshAfterChange } from '@/lib/queries'
@@ -77,8 +78,9 @@ export function OrganizationForm({ open, onOpenChange, organizationId, onSaved }
         <Placeholder className="h-64" />
       ) : (
         <form onSubmit={handleSubmit(save)} noValidate className="space-y-1">
+          <FocusOnMount id="org-name" />
           <Field label="Name" htmlFor="org-name" required error={errors.name?.message}>
-            <Input id="org-name" autoFocus aria-invalid={Boolean(errors.name)} {...register('name')} />
+            <Input id="org-name" aria-invalid={Boolean(errors.name)} {...register('name')} />
           </Field>
           <Field label="Website" htmlFor="org-website" error={errors.website?.message}>
             <Input id="org-website" placeholder="www.example.com" {...register('website')} />
@@ -86,7 +88,9 @@ export function OrganizationForm({ open, onOpenChange, organizationId, onSaved }
           <Field label="Industry" htmlFor="org-industry" error={errors.industry?.message}>
             <Input id="org-industry" list="industries-in-use" autoComplete="off" {...register('industry')} />
             <datalist id="industries-in-use">
-              {industries.data?.map((industry) => <option key={industry} value={industry} />)}
+              {industries.data?.map((industry) => (
+                <option key={industry} value={industry} />
+              ))}
             </datalist>
           </Field>
           <Field label="Notes" htmlFor="org-notes" error={errors.notes?.message}>

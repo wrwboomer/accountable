@@ -58,6 +58,12 @@
 
 - Harness: coding standards in `docs/STANDARDS.md`. `AGENTS.md` points to them and `docs/REVIEW.md` checks changes against them. No code changed.
 
+- Harness: `npm run check` runs gitleaks, Prettier, ESLint, ruff, ty and everything `npm test` runs, and fails if any of them fails. `npm run check:quick` leaves out the end-to-end tests, and `npm run format` fixes the formatting (RUN-3, RUN-7).
+  - The unit tests now fail below 80% coverage for the backend and 25% for the frontend. The frontend's figure is a starting point. Its pages are covered by the end-to-end tests, which the figure doesn't count.
+  - What the checks found is fixed, with no rule turned off and no change to what the app does: long functions split up, missing types added, and the frontend formatted. The sample data loader was split too, and it writes exactly the same rows as before.
+  - Opening a form puts the cursor in its first field with `FocusOnMount`, since the accessibility rules don't allow `autoFocus`.
+  - Each check was proved by planting a fault it should catch.
+
 ## Known issues
 
 Found in the same review and still open. None of them blocks the merge under `docs/REVIEW.md`.
@@ -87,7 +93,7 @@ Differences from the spec and plan:
 
 Nits (style and naming, not blocking):
 
-- Some functions lack type hints on `today` or `requested_close_date`: `_funnel` and `_follow_ups` in `backend/repos/dashboard.py`, `_entry` in `backend/repos/timeline.py`, and `change_stage` in `backend/repos/deals.py`.
+- ESLint gives one warning, which doesn't fail the check: TanStack Virtual (`Column.tsx`) can't be used with the React Compiler, which this app doesn't use.
 - The stage list is written out in several places: `rules.STAGES`, `Stage` in `backend/schemas.py`, a second `Stage` in `backend/routes/deals.py`, the check constraint in `backend/tables.py`, and the zod enum in `DealForm.tsx`. The plan names `rules.py` as the single source.
 - Timelines return `next_cursor` as a string (`backend/repos/timeline.py`) but take `cursor` as a whole number.
 - `GET /api/industries` lists industries that differ only in case, such as "Airline" and "airline", separately.
@@ -102,9 +108,10 @@ These need a person or another computer, and are what's left before the MVP is c
 
 ## Running it
 
-Install Node.js 24 or later and uv. The tests also need Google Chrome. Then, from the repo root:
+Install Node.js 24 or later and uv. The tests also need Google Chrome, and `npm run check` needs gitleaks (`brew install gitleaks` on a Mac). Then, from the repo root:
 
 - `npm run dev` installs what's missing on the first run (this needs an internet connection), starts Accountable at http://localhost:5173 and opens it in the browser on the dashboard. Ctrl+C stops it.
 - The data is kept in `data/accountable.db`. The first start fills it with the sample data.
 - To reset: `npm run seed` replaces all data with the sample data, after asking (`npm run seed -- --yes` skips the question). Start fresh, in the app's Settings menu, deletes everything instead.
 - `npm test` runs every test: the frontend type check and unit tests, the backend tests, and the end-to-end tests in Chrome. The end-to-end tests use their own servers and database, so they can run while the app is open.
+- `npm run check` runs every check: secrets, formatting, lint, types and all the tests. Run it before calling work finished. `npm run check:quick` leaves out the end-to-end tests, and `npm run format` fixes the formatting.

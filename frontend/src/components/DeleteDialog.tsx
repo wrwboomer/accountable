@@ -32,6 +32,29 @@ const DONE = {
 }
 
 type Props = { target: DeleteTarget | null; onClose: () => void; onDeleted?: () => void }
+type CheckData = DeleteCheck[keyof DeleteCheck]
+
+/** The confirmation's wording, or null while the delete check loads or an organization has deals. */
+function wordingFor(target: DeleteTarget, data: CheckData | undefined): Wording | null {
+  if (target.kind === 'activity') return activityWording(target.type, target.occurredAt)
+  if (!data) return null
+  if (target.kind === 'organization') {
+    const org = data as DeleteCheck['organization']
+    return org.deals.length === 0 ? organizationWording(target.name, org.contact_count) : null
+  }
+  if (target.kind === 'contact') {
+    const contact = data as DeleteCheck['contact']
+    return contactWording(target.name, contact.activity_count, contact.deal_count)
+  }
+  return dealWording(target.name, (data as DeleteCheck['deal']).activity_count)
+}
+
+/** The organization's deals that stop it from being deleted, or null when nothing does. */
+function blockingCheck(target: DeleteTarget, data: CheckData | undefined): DeleteCheck['organization'] | null {
+  if (target.kind !== 'organization' || !data) return null
+  const org = data as DeleteCheck['organization']
+  return org.deals.length > 0 ? org : null
+}
 
 /** Every delete asks first, worded from what the delete will affect (BR-9). */
 export function DeleteDialog({ target, onClose, onDeleted }: Props) {
@@ -45,18 +68,9 @@ export function DeleteDialog({ target, onClose, onDeleted }: Props) {
   })
 
   if (!target) return null
-  const data = check.data as DeleteCheck[keyof DeleteCheck] | undefined
-  let wording: Wording | null = null
-  if (target.kind === 'activity') wording = activityWording(target.type, target.occurredAt)
-  else if (data && target.kind === 'organization') {
-    const org = data as DeleteCheck['organization']
-    if (org.deals.length === 0) wording = organizationWording(target.name, org.contact_count)
-  } else if (data && target.kind === 'contact') {
-    const c = data as DeleteCheck['contact']
-    wording = contactWording(target.name, c.activity_count, c.deal_count)
-  } else if (data && target.kind === 'deal') {
-    wording = dealWording(target.name, (data as DeleteCheck['deal']).activity_count)
-  }
+  const data = check.data as CheckData | undefined
+  const wording = wordingFor(target, data)
+  const blocked = blockingCheck(target, data)
 
   async function confirm() {
     setBusy(true)
@@ -73,8 +87,6 @@ export function DeleteDialog({ target, onClose, onDeleted }: Props) {
     }
   }
 
-  const blocked =
-    target.kind === 'organization' && data && (data as DeleteCheck['organization']).deals.length > 0
   return (
     <ConfirmDialog
       open
@@ -97,7 +109,7 @@ export function DeleteDialog({ target, onClose, onDeleted }: Props) {
         <OrganizationDeals
           name={target.name}
           organizationId={target.id}
-          check={data as DeleteCheck['organization']}
+          check={blocked}
           onChanged={() => check.refetch()}
         />
       ) : wording ? (

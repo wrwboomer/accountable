@@ -29,9 +29,7 @@ describe('drilldown', () => {
   })
 
   it('Win rate: Won and Lost deals closed in the past 12 months', () => {
-    expect(drilldown.winRate(window)).toBe(
-      '/deals?stage=won&stage=lost&close_from=2025-12-01&close_to=2026-11-30',
-    )
+    expect(drilldown.winRate(window)).toBe('/deals?stage=won&stage=lost&close_from=2025-12-01&close_to=2026-11-30')
   })
 
   it('A month: Won deals, or Lost deals, closed that month', () => {

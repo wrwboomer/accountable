@@ -24,7 +24,10 @@ export function FollowUps({
   const total = followUps.overdue.length + followUps.upcoming.length
   return (
     <Panel className={className} label="Follow-ups">
-      <PanelHead title="Follow-ups" aside={total > 0 && <span className="text-[13px] text-muted">{count(total)} open</span>} />
+      <PanelHead
+        title="Follow-ups"
+        aside={total > 0 && <span className="text-[13px] text-muted">{count(total)} open</span>}
+      />
       {total === 0 ? (
         <p className="py-6 text-[14px] text-muted">
           No follow-ups due. Log an activity on a contact or deal and give it a follow-up date.
@@ -133,12 +136,17 @@ function Item({ item, today, overdue }: { item: FollowUpItem; today: string; ove
           {item.description}
         </p>
         {record && (
-          <Link to={record.to} className="block truncate text-[13px] leading-[18px] font-medium text-cerulean-text hover:underline">
+          <Link
+            to={record.to}
+            className="block truncate text-[13px] leading-[18px] font-medium text-cerulean-text hover:underline"
+          >
             {record.name}
           </Link>
         )}
       </div>
-      <span className={`text-[13px] whitespace-nowrap ${overdue ? 'font-semibold text-raspberry-strong' : 'text-muted'}`}>
+      <span
+        className={`text-[13px] whitespace-nowrap ${overdue ? 'font-semibold text-raspberry-strong' : 'text-muted'}`}
+      >
         {dueLabel(item.follow_up_date, today)}
       </span>
     </li>

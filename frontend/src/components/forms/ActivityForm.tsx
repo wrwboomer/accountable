@@ -1,11 +1,12 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { format, parseISO } from 'date-fns'
 import { useEffect } from 'react'
-import { Controller, useForm } from 'react-hook-form'
+import { Controller, useForm, useWatch } from 'react-hook-form'
 import { toast } from 'sonner'
 import { z } from 'zod'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Dialog } from '@/components/ui/dialog'
+import { FocusOnMount } from '@/components/ui/FocusOnMount'
 import { Input, Textarea } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
 import { api } from '@/lib/api'
@@ -16,11 +17,7 @@ import { Field, FormButtons, showSaveError } from './Field'
 
 const schema = z.object({
   type: z.enum(['note', 'call', 'email']),
-  description: z
-    .string()
-    .trim()
-    .min(1, 'Enter a description')
-    .max(10_000, 'Use 10,000 characters or fewer'),
+  description: z.string().trim().min(1, 'Enter a description').max(10_000, 'Use 10,000 characters or fewer'),
   date: z.string().min(1, 'Enter a date'),
   time: z.string().regex(/^\d{2}:\d{2}$/, 'Enter a time'),
   follow_up_date: z.string().nullable(),
@@ -51,7 +48,8 @@ export function ActivityForm({ open, onOpenChange, record, activity }: Props) {
   const { activityTypes } = useStageInfo()
   const refresh = useRefreshAfterChange()
   const form = useForm<Values>({ resolver: zodResolver(schema), mode: 'onTouched' })
-  const { register, handleSubmit, formState, reset, setError, control, watch } = form
+  const { register, handleSubmit, formState, reset, setError, control } = form
+  const followUp = useWatch({ control, name: 'follow_up_date' })
 
   useEffect(() => {
     if (!open) return
@@ -92,10 +90,10 @@ export function ActivityForm({ open, onOpenChange, record, activity }: Props) {
   }
 
   const errors = formState.errors
-  const followUp = watch('follow_up_date')
   return (
     <Dialog open={open} onOpenChange={onOpenChange} title={editing ? 'Edit activity' : 'Log activity'}>
       <form onSubmit={handleSubmit(save)} noValidate className="grid grid-cols-2 gap-x-4 gap-y-1">
+        <FocusOnMount id="activity-description" />
         <Field label="Type" htmlFor="activity-type" required>
           <Controller
             control={control}
@@ -112,10 +110,15 @@ export function ActivityForm({ open, onOpenChange, record, activity }: Props) {
           />
         </Field>
         <div />
-        <Field label="Description" htmlFor="activity-description" required error={errors.description?.message} className="col-span-2">
+        <Field
+          label="Description"
+          htmlFor="activity-description"
+          required
+          error={errors.description?.message}
+          className="col-span-2"
+        >
           <Textarea
             id="activity-description"
-            autoFocus
             rows={5}
             aria-invalid={Boolean(errors.description)}
             {...register('description')}
@@ -127,7 +130,12 @@ export function ActivityForm({ open, onOpenChange, record, activity }: Props) {
               control={control}
               name="date"
               render={({ field }) => (
-                <DatePicker id="activity-date" label="Date" value={field.value || null} onChange={(v) => field.onChange(v ?? '')} />
+                <DatePicker
+                  id="activity-date"
+                  label="Date"
+                  value={field.value || null}
+                  onChange={(v) => field.onChange(v ?? '')}
+                />
               )}
             />
             <Input type="time" aria-label="Time" className="tabular" {...register('time')} />
@@ -138,7 +146,13 @@ export function ActivityForm({ open, onOpenChange, record, activity }: Props) {
             control={control}
             name="follow_up_date"
             render={({ field }) => (
-              <DatePicker id="activity-follow-up" label="Follow-up date" clearable value={field.value} onChange={field.onChange} />
+              <DatePicker
+                id="activity-follow-up"
+                label="Follow-up date"
+                clearable
+                value={field.value}
+                onChange={field.onChange}
+              />
             )}
           />
         </Field>
@@ -148,7 +162,12 @@ export function ActivityForm({ open, onOpenChange, record, activity }: Props) {
               control={control}
               name="follow_up_done"
               render={({ field }) => (
-                <Checkbox id="activity-done" label="Follow-up done" checked={field.value} onCheckedChange={field.onChange} />
+                <Checkbox
+                  id="activity-done"
+                  label="Follow-up done"
+                  checked={field.value}
+                  onCheckedChange={field.onChange}
+                />
               )}
             />
             <label htmlFor="activity-done" className="text-[13.5px]">

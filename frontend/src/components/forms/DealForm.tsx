@@ -1,10 +1,11 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useEffect } from 'react'
-import { Controller, useForm } from 'react-hook-form'
+import { type Control, Controller, type FieldErrors, useForm, useWatch } from 'react-hook-form'
 import { toast } from 'sonner'
 import { z } from 'zod'
 import { Placeholder } from '@/components/layout/Loading'
 import { Dialog } from '@/components/ui/dialog'
+import { FocusOnMount } from '@/components/ui/FocusOnMount'
 import { Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
 import { api } from '@/lib/api'
@@ -64,7 +65,8 @@ export function DealForm({ open, onOpenChange, dealId, initial, onSaved }: Props
       close_date: '',
     },
   })
-  const { register, handleSubmit, formState, reset, setError, control, watch, setValue } = form
+  const { register, handleSubmit, formState, reset, setError, control, setValue } = form
+  const stage = useWatch({ control, name: 'stage' })
   const saved: SavedDeal | null = editing && existing.data ? existing.data : null
 
   useEffect(() => {
@@ -93,11 +95,17 @@ export function DealForm({ open, onOpenChange, dealId, initial, onSaved }: Props
         close_date: filled.close_date,
       })
     }
-    // info's helper functions are new on every render, so only its data is listed.
-  }, [open, editing, existing.data, initial?.stage, initial?.organization, info.ready, info.today, reset])
-
-  const stage = watch('stage')
-  const organization = watch('organization')
+  }, [
+    open,
+    editing,
+    existing.data,
+    initial?.stage,
+    initial?.organization,
+    info.ready,
+    info.today,
+    info.usualProbability,
+    reset,
+  ])
 
   function changeStage(next: StageId) {
     const current = { stage: form.getValues('stage'), close_date: form.getValues('close_date') }
@@ -128,7 +136,11 @@ export function DealForm({ open, onOpenChange, dealId, initial, onSaved }: Props
       onSaved?.(result)
     } catch (error) {
       const fields: Record<string, keyof Values> = { organization_id: 'organization', contact_id: 'contact' }
-      showSaveError(error, (field, message) => setError(fields[field] ?? (field as keyof Values), { message }), toast.error)
+      showSaveError(
+        error,
+        (field, message) => setError(fields[field] ?? (field as keyof Values), { message }),
+        toast.error,
+      )
     }
   }
 
@@ -139,43 +151,11 @@ export function DealForm({ open, onOpenChange, dealId, initial, onSaved }: Props
         <Placeholder className="h-96" />
       ) : (
         <form onSubmit={handleSubmit(save)} noValidate className="grid grid-cols-2 gap-x-4 gap-y-1">
+          <FocusOnMount id="deal-name" />
           <Field label="Name" htmlFor="deal-name" required error={errors.name?.message} className="col-span-2">
-            <Input id="deal-name" autoFocus aria-invalid={Boolean(errors.name)} {...register('name')} />
+            <Input id="deal-name" aria-invalid={Boolean(errors.name)} {...register('name')} />
           </Field>
-          <Field label="Organization" htmlFor="deal-org" required error={errors.organization?.message}>
-            <Controller
-              control={control}
-              name="organization"
-              render={({ field }) => (
-                <OrganizationPicker
-                  id="deal-org"
-                  label="Organization"
-                  value={field.value}
-                  invalid={Boolean(errors.organization)}
-                  onChange={(value) => {
-                    if (value?.id !== field.value?.id) setValue('contact', null)
-                    field.onChange(value)
-                    field.onBlur()
-                  }}
-                />
-              )}
-            />
-          </Field>
-          <Field label="Main contact" htmlFor="deal-contact" error={errors.contact?.message}>
-            <Controller
-              control={control}
-              name="contact"
-              render={({ field }) => (
-                <ContactPicker
-                  id="deal-contact"
-                  label="Main contact"
-                  organizationId={organization?.id ?? null}
-                  value={field.value}
-                  onChange={field.onChange}
-                />
-              )}
-            />
-          </Field>
+          <OrganizationAndContact control={control} errors={errors} clearContact={() => setValue('contact', null)} />
           <Field label="Stage" htmlFor="deal-stage" required>
             <Select
               id="deal-stage"
@@ -187,7 +167,9 @@ export function DealForm({ open, onOpenChange, dealId, initial, onSaved }: Props
           </Field>
           <Field label="Value (USD)" htmlFor="deal-value" required error={errors.value_usd?.message}>
             <div className="relative">
-              <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 font-mono text-[13px] text-muted">$</span>
+              <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 font-mono text-[13px] text-muted">
+                $
+              </span>
               <Input
                 id="deal-value"
                 inputMode="numeric"
@@ -237,5 +219,56 @@ export function DealForm({ open, onOpenChange, dealId, initial, onSaved }: Props
         </form>
       )}
     </Dialog>
+  )
+}
+
+/** The Organization and Main contact fields. Changing the organization clears the main contact. */
+function OrganizationAndContact({
+  control,
+  errors,
+  clearContact,
+}: {
+  control: Control<Values>
+  errors: FieldErrors<Values>
+  clearContact: () => void
+}) {
+  const organization = useWatch({ control, name: 'organization' })
+  return (
+    <>
+      <Field label="Organization" htmlFor="deal-org" required error={errors.organization?.message}>
+        <Controller
+          control={control}
+          name="organization"
+          render={({ field }) => (
+            <OrganizationPicker
+              id="deal-org"
+              label="Organization"
+              value={field.value}
+              invalid={Boolean(errors.organization)}
+              onChange={(value) => {
+                if (value?.id !== field.value?.id) clearContact()
+                field.onChange(value)
+                field.onBlur()
+              }}
+            />
+          )}
+        />
+      </Field>
+      <Field label="Main contact" htmlFor="deal-contact" error={errors.contact?.message}>
+        <Controller
+          control={control}
+          name="contact"
+          render={({ field }) => (
+            <ContactPicker
+              id="deal-contact"
+              label="Main contact"
+              organizationId={organization?.id ?? null}
+              value={field.value}
+              onChange={field.onChange}
+            />
+          )}
+        />
+      </Field>
+    </>
   )
 }

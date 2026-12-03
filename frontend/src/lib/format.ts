@@ -1,12 +1,5 @@
 // Money, percentages, counts and dates, in US formats.
-import {
-  addDays,
-  differenceInCalendarDays,
-  differenceInMinutes,
-  format,
-  isSameYear,
-  parseISO,
-} from 'date-fns'
+import { addDays, differenceInCalendarDays, differenceInMinutes, format, isSameYear, parseISO } from 'date-fns'
 
 const dollars = new Intl.NumberFormat('en-US', {
   style: 'currency',

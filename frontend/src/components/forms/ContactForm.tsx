@@ -1,10 +1,11 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useEffect } from 'react'
-import { Controller, useForm } from 'react-hook-form'
+import { Controller, useForm, useWatch } from 'react-hook-form'
 import { toast } from 'sonner'
 import { z } from 'zod'
 import { Placeholder } from '@/components/layout/Loading'
 import { Dialog } from '@/components/ui/dialog'
+import { FocusOnMount } from '@/components/ui/FocusOnMount'
 import { Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
 import { api } from '@/lib/api'
@@ -22,13 +23,47 @@ const schema = z.object({
   status: z.enum(['lead', 'qualified', 'customer']),
 })
 type Values = z.infer<typeof schema>
+type Initial = { status?: StatusId; organization?: Ref | null }
+
+function newValues(initial: Initial | undefined): Values {
+  return {
+    name: '',
+    email: '',
+    phone: '',
+    job_title: '',
+    organization: initial?.organization ?? null,
+    status: initial?.status ?? 'lead',
+  }
+}
+
+function savedValues(contact: Contact): Values {
+  return {
+    name: contact.name,
+    email: contact.email ?? '',
+    phone: contact.phone ?? '',
+    job_title: contact.job_title ?? '',
+    organization: contact.organization,
+    status: contact.status,
+  }
+}
+
+function toInput(values: Values): ContactInput {
+  return {
+    name: values.name,
+    email: values.email || null,
+    phone: values.phone || null,
+    job_title: values.job_title || null,
+    organization_id: values.organization?.id ?? null,
+    status: values.status,
+  }
+}
 
 type Props = {
   open: boolean
   onOpenChange: (open: boolean) => void
   contactId?: number
   /** For a new contact: the status (from the table's filter) and organization to start with. */
-  initial?: { status?: StatusId; organization?: Ref | null }
+  initial?: Initial
   onSaved?: (contact: Contact) => void
 }
 
@@ -37,44 +72,27 @@ type Props = {
 export function ContactForm({ open, onOpenChange, contactId, initial, onSaved }: Props) {
   const editing = contactId !== undefined
   const existing = useContact(contactId)
+  const { status: initialStatus, organization: initialOrganization } = initial ?? {}
   const { statuses } = useStageInfo()
   const refresh = useRefreshAfterChange()
   const form = useForm<Values>({
     resolver: zodResolver(schema),
     mode: 'onTouched',
-    defaultValues: { name: '', email: '', phone: '', job_title: '', organization: null, status: 'lead' },
+    defaultValues: newValues(undefined),
   })
-  const { register, handleSubmit, formState, reset, setError, control, watch } = form
+  const { register, handleSubmit, formState, reset, setError, control } = form
+  const chosenOrg = useWatch({ control, name: 'organization' })
 
   useEffect(() => {
     if (!open) return
     const contact = editing ? existing.data : undefined
-    reset({
-      name: contact?.name ?? '',
-      email: contact?.email ?? '',
-      phone: contact?.phone ?? '',
-      job_title: contact?.job_title ?? '',
-      organization: contact ? contact.organization : (initial?.organization ?? null),
-      status: contact?.status ?? initial?.status ?? 'lead',
-    })
-  }, [open, editing, existing.data, initial?.status, initial?.organization, reset])
+    reset(contact ? savedValues(contact) : newValues({ status: initialStatus, organization: initialOrganization }))
+  }, [open, editing, existing.data, initialStatus, initialOrganization, reset])
 
-  const chosenOrg = watch('organization')
   const contact = existing.data
-  const leavingDeals =
-    editing && contact?.organization && chosenOrg?.id !== contact.organization.id
-      ? contact.deals.length
-      : 0
 
   async function save(values: Values) {
-    const body: ContactInput = {
-      name: values.name,
-      email: values.email || null,
-      phone: values.phone || null,
-      job_title: values.job_title || null,
-      organization_id: values.organization?.id ?? null,
-      status: values.status,
-    }
+    const body = toInput(values)
     try {
       const saved = editing
         ? await api.patch<Contact>(`/api/contacts/${contactId}`, body)
@@ -100,8 +118,9 @@ export function ContactForm({ open, onOpenChange, contactId, initial, onSaved }:
         <Placeholder className="h-80" />
       ) : (
         <form onSubmit={handleSubmit(save)} noValidate className="grid grid-cols-2 gap-x-4 gap-y-1">
+          <FocusOnMount id="contact-name" />
           <Field label="Name" htmlFor="contact-name" required error={errors.name?.message} className="col-span-2">
-            <Input id="contact-name" autoFocus aria-invalid={Boolean(errors.name)} {...register('name')} />
+            <Input id="contact-name" aria-invalid={Boolean(errors.name)} {...register('name')} />
           </Field>
           <Field label="Email" htmlFor="contact-email" error={errors.email?.message}>
             <Input id="contact-email" type="email" aria-invalid={Boolean(errors.email)} {...register('email')} />
@@ -117,7 +136,13 @@ export function ContactForm({ open, onOpenChange, contactId, initial, onSaved }:
               control={control}
               name="organization"
               render={({ field }) => (
-                <OrganizationPicker id="contact-org" label="Organization" allowNone value={field.value} onChange={field.onChange} />
+                <OrganizationPicker
+                  id="contact-org"
+                  label="Organization"
+                  allowNone
+                  value={field.value}
+                  onChange={field.onChange}
+                />
               )}
             />
           </Field>
@@ -136,12 +161,7 @@ export function ContactForm({ open, onOpenChange, contactId, initial, onSaved }:
               )}
             />
           </Field>
-          {leavingDeals > 0 && contact?.organization && (
-            <p role="status" className="col-span-2 rounded-control bg-marigold/20 px-3 py-2.5 text-[13.5px]">
-              {contact.name} is the main contact on {leavingDeals === 1 ? '1 deal' : `${leavingDeals} deals`} at{' '}
-              {contact.organization.name}. Saving clears the main contact on {leavingDeals === 1 ? 'that deal' : 'those deals'}.
-            </p>
-          )}
+          {editing && contact && <LeavingDealsWarning contact={contact} chosenOrg={chosenOrg} />}
           <div className="col-span-2">
             <FormButtons
               onCancel={() => onOpenChange(false)}
@@ -152,5 +172,17 @@ export function ContactForm({ open, onOpenChange, contactId, initial, onSaved }:
         </form>
       )}
     </Dialog>
+  )
+}
+
+/** Says which deals lose their main contact when a contact's organization changes. */
+function LeavingDealsWarning({ contact, chosenOrg }: { contact: Contact; chosenOrg: Ref | null }) {
+  const deals = contact.deals.length
+  if (!contact.organization || chosenOrg?.id === contact.organization.id || deals === 0) return null
+  return (
+    <p role="status" className="col-span-2 rounded-control bg-marigold/20 px-3 py-2.5 text-[13.5px]">
+      {contact.name} is the main contact on {deals === 1 ? '1 deal' : `${deals} deals`} at {contact.organization.name}.
+      Saving clears the main contact on {deals === 1 ? 'that deal' : 'those deals'}.
+    </p>
   )
 }
